@@ -12,12 +12,18 @@ CREATE TABLE tuition_fees (
     amount NUMERIC(18,0) NOT NULL CHECK (amount > 0),
     status VARCHAR(20) NOT NULL DEFAULT 'UNPAID'
       CHECK (status IN ('UNPAID','PENDING_PAYMENT','PROCESSING','PAID')),
-    reserved_by_transaction_id UUID,
+    reserved_by_transaction_id UUID UNIQUE,
     reservation_expires_at TIMESTAMPTZ,
     paid_by_transaction_id UUID UNIQUE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     UNIQUE(student_code,semester),
+    CONSTRAINT reservation_consistent CHECK (
+      (status='UNPAID' AND reserved_by_transaction_id IS NULL AND reservation_expires_at IS NULL)
+      OR (status='PENDING_PAYMENT' AND reserved_by_transaction_id IS NOT NULL AND reservation_expires_at IS NOT NULL)
+      OR (status='PROCESSING' AND reserved_by_transaction_id IS NOT NULL AND reservation_expires_at IS NULL)
+      OR (status='PAID' AND reservation_expires_at IS NULL)
+    ),
     CONSTRAINT paid_consistent CHECK (
       (status = 'PAID' AND paid_by_transaction_id IS NOT NULL)
       OR (status <> 'PAID' AND paid_by_transaction_id IS NULL)

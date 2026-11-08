@@ -1,0 +1,351 @@
+<mxfile host="app.diagrams.net" compressed="false">
+  <diagram id="ERD" name="ERD">
+    <mxGraphModel dx="2046" dy="890" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1800" pageHeight="1580" background="#ffffff" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=27;fontStyle=1;" value="&lt;div&gt;ERD — BA DATABASE VỚI FK VẬT LÝ VÀ THAM CHIẾU LOGIC&lt;/div&gt;" vertex="1">
+          <mxGeometry height="55" width="1740" x="30" y="15" as="geometry" />
+        </mxCell>
+        <mxCell id="userdb" parent="1" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;swimlane;startSize=42;horizontal=1;container=1;collapsible=0;rounded=0;fillColor=#F5F2FF;swimlaneFillColor=#FFFFFF;strokeColor=#A894CE;fontSize=20;fontStyle=1;" value="&lt;div&gt;user_db — User Service&lt;/div&gt;" vertex="1">
+          <mxGeometry height="1180" width="460" x="30" y="100" as="geometry" />
+        </mxCell>
+        <mxCell id="users" parent="userdb" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;swimlane;horizontal=1;startSize=36;container=1;collapsible=0;rounded=0;fillColor=#DBEAFE;swimlaneFillColor=#FFFFFF;strokeColor=#6478C8;fontStyle=1;fontSize=17;" value="&lt;div&gt;USERS&lt;/div&gt;" vertex="1">
+          <mxGeometry height="235" width="360" x="35" y="65" as="geometry" />
+        </mxCell>
+        <mxCell id="users__id" parent="users" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;PK  id : UUID&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="344" x="8" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="users__username" parent="users" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;username : VARCHAR(50)  [NN,UQ]&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="344" x="8" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="users__full_name" parent="users" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;full_name : VARCHAR(100)  [NN]&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="344" x="8" y="84" as="geometry" />
+        </mxCell>
+        <mxCell id="users__phone" parent="users" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;phone : VARCHAR(20)  [NN,UQ]&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="344" x="8" y="108" as="geometry" />
+        </mxCell>
+        <mxCell id="users__email" parent="users" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;email : VARCHAR(150)  [NN,UQ]&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="344" x="8" y="132" as="geometry" />
+        </mxCell>
+        <mxCell id="users__password_hash" parent="users" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;password_hash : TEXT  [NN]&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="344" x="8" y="156" as="geometry" />
+        </mxCell>
+        <mxCell id="users__created_at" parent="users" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;created_at : TIMESTAMPTZ  [NN]&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="344" x="8" y="180" as="geometry" />
+        </mxCell>
+        <mxCell id="users__rule0" parent="users" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=12;fontStyle=0;" value="&lt;div&gt;UNIQUE username, phone, email&lt;/div&gt;" vertex="1">
+          <mxGeometry height="23" width="344" x="8" y="208" as="geometry" />
+        </mxCell>
+        <mxCell id="accounts" parent="userdb" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;swimlane;horizontal=1;startSize=36;container=1;collapsible=0;rounded=0;fillColor=#DBEAFE;swimlaneFillColor=#FFFFFF;strokeColor=#6478C8;fontStyle=1;fontSize=17;" value="&lt;div&gt;ACCOUNTS&lt;/div&gt;" vertex="1">
+          <mxGeometry height="234" width="360" x="35" y="420" as="geometry" />
+        </mxCell>
+        <mxCell id="accounts__id" parent="accounts" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;PK  id : UUID&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="344" x="8" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="accounts__user_id" parent="accounts" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;FK  user_id : UUID  [NN]&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="344" x="8" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="accounts__account_number" parent="accounts" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;account_number : VARCHAR(30)  [NN,UQ]&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="344" x="8" y="84" as="geometry" />
+        </mxCell>
+        <mxCell id="accounts__balance" parent="accounts" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;balance : NUMERIC(18,0)  [NN]&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="344" x="8" y="108" as="geometry" />
+        </mxCell>
+        <mxCell id="accounts__is_default" parent="accounts" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;is_default : BOOLEAN  [NN]&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="344" x="8" y="132" as="geometry" />
+        </mxCell>
+        <mxCell id="accounts__updated_at" parent="accounts" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;updated_at : TIMESTAMPTZ  [NN]&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="344" x="8" y="156" as="geometry" />
+        </mxCell>
+        <mxCell id="accounts__rule0" parent="accounts" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=12;fontStyle=0;" value="&lt;div&gt;CHECK balance ≥ 0&lt;/div&gt;" vertex="1">
+          <mxGeometry height="23" width="344" x="8" y="184" as="geometry" />
+        </mxCell>
+        <mxCell id="accounts__rule1" parent="accounts" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=12;fontStyle=0;" value="&lt;div&gt;Tối đa một account mặc định / user&lt;/div&gt;" vertex="1">
+          <mxGeometry height="23" width="344" x="8" y="207" as="geometry" />
+        </mxCell>
+        <mxCell id="account_debits" parent="userdb" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;swimlane;horizontal=1;startSize=36;container=1;collapsible=0;rounded=0;fillColor=#DBEAFE;swimlaneFillColor=#FFFFFF;strokeColor=#6478C8;fontStyle=1;fontSize=17;" value="&lt;div&gt;ACCOUNT_DEBITS&lt;/div&gt;" vertex="1">
+          <mxGeometry height="210" width="360" x="35" y="820" as="geometry" />
+        </mxCell>
+        <mxCell id="account_debits__transaction_id" parent="account_debits" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;PK / REF  transaction_id : UUID&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="344" x="8" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="account_debits__account_id" parent="account_debits" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;FK  account_id : UUID  [NN]&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="344" x="8" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="account_debits__payer_id" parent="account_debits" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;FK  payer_id : UUID  [NN]&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="344" x="8" y="84" as="geometry" />
+        </mxCell>
+        <mxCell id="account_debits__amount" parent="account_debits" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;amount : NUMERIC(18,0)  [NN]&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="344" x="8" y="108" as="geometry" />
+        </mxCell>
+        <mxCell id="account_debits__created_at" parent="account_debits" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;created_at : TIMESTAMPTZ  [NN]&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="344" x="8" y="132" as="geometry" />
+        </mxCell>
+        <mxCell id="account_debits__rule0" parent="account_debits" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=12;fontStyle=0;" value="&lt;div&gt;PK transaction_id: chống debit lặp&lt;/div&gt;" vertex="1">
+          <mxGeometry height="23" width="344" x="8" y="160" as="geometry" />
+        </mxCell>
+        <mxCell id="account_debits__rule1" parent="account_debits" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=12;fontStyle=0;" value="&lt;div&gt;CHECK amount &amp;gt; 0&lt;/div&gt;" vertex="1">
+          <mxGeometry height="23" width="344" x="8" y="183" as="geometry" />
+        </mxCell>
+        <mxCell id="paymentdb" parent="1" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;swimlane;startSize=42;horizontal=1;container=1;collapsible=0;rounded=0;fillColor=#F5F2FF;swimlaneFillColor=#FFFFFF;strokeColor=#A894CE;fontSize=20;fontStyle=1;" value="&lt;div&gt;payment_db — Payment Service&lt;/div&gt;" vertex="1">
+          <mxGeometry height="1180" width="550" x="570" y="100" as="geometry" />
+        </mxCell>
+        <mxCell id="transactions" parent="paymentdb" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;swimlane;horizontal=1;startSize=36;container=1;collapsible=0;rounded=0;fillColor=#DBEAFE;swimlaneFillColor=#FFFFFF;strokeColor=#6478C8;fontStyle=1;fontSize=17;" value="&lt;div&gt;TRANSACTIONS&lt;/div&gt;" vertex="1">
+          <mxGeometry height="687" width="470" x="40" y="65" as="geometry" />
+        </mxCell>
+        <mxCell id="transactions__id" parent="transactions" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;PK  id : UUID&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="454" x="8" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="transactions__payer_id" parent="transactions" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;REF  payer_id : UUID  [NN]&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="454" x="8" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="transactions__account_id" parent="transactions" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;REF  account_id : UUID  [NN]&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="454" x="8" y="84" as="geometry" />
+        </mxCell>
+        <mxCell id="transactions__tuition_fee_id" parent="transactions" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;REF  tuition_fee_id : UUID  [NN]&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="454" x="8" y="108" as="geometry" />
+        </mxCell>
+        <mxCell id="transactions__student_code" parent="transactions" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;student_code : VARCHAR(20)  [NN]&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="454" x="8" y="132" as="geometry" />
+        </mxCell>
+        <mxCell id="transactions__student_name" parent="transactions" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;student_name : VARCHAR(100)  [NN]&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="454" x="8" y="156" as="geometry" />
+        </mxCell>
+        <mxCell id="transactions__semester" parent="transactions" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;semester : VARCHAR(30)  [NN]&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="454" x="8" y="180" as="geometry" />
+        </mxCell>
+        <mxCell id="transactions__amount" parent="transactions" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;amount : NUMERIC(18,0)  [NN]&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="454" x="8" y="204" as="geometry" />
+        </mxCell>
+        <mxCell id="transactions__idempotency_key" parent="transactions" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;idempotency_key : VARCHAR(100)  [NN]&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="454" x="8" y="228" as="geometry" />
+        </mxCell>
+        <mxCell id="transactions__status" parent="transactions" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;status : VARCHAR(24)  [NN]&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="454" x="8" y="252" as="geometry" />
+        </mxCell>
+        <mxCell id="transactions__failure_reason" parent="transactions" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;failure_reason : TEXT&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="454" x="8" y="276" as="geometry" />
+        </mxCell>
+        <mxCell id="transactions__processing_started_at" parent="transactions" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;processing_started_at : TIMESTAMPTZ&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="454" x="8" y="300" as="geometry" />
+        </mxCell>
+        <mxCell id="transactions__notification_sent_at" parent="transactions" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;notification_sent_at : TIMESTAMPTZ&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="454" x="8" y="324" as="geometry" />
+        </mxCell>
+        <mxCell id="transactions__expires_at" parent="transactions" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;expires_at : TIMESTAMPTZ  [NN]&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="454" x="8" y="348" as="geometry" />
+        </mxCell>
+        <mxCell id="transactions__otp_expires_at" parent="transactions" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;otp_expires_at : TIMESTAMPTZ&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="454" x="8" y="372" as="geometry" />
+        </mxCell>
+        <mxCell id="transactions__otp_sent_at" parent="transactions" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;otp_sent_at : TIMESTAMPTZ&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="454" x="8" y="396" as="geometry" />
+        </mxCell>
+        <mxCell id="transactions__terms_accepted_at" parent="transactions" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;terms_accepted_at : TIMESTAMPTZ&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="454" x="8" y="420" as="geometry" />
+        </mxCell>
+        <mxCell id="transactions__release_pending" parent="transactions" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;release_pending : BOOLEAN  [NN]&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="454" x="8" y="444" as="geometry" />
+        </mxCell>
+        <mxCell id="transactions__retry_after" parent="transactions" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;retry_after : TIMESTAMPTZ  [NN]&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="454" x="8" y="468" as="geometry" />
+        </mxCell>
+        <mxCell id="transactions__created_at" parent="transactions" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;created_at : TIMESTAMPTZ  [NN]&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="454" x="8" y="492" as="geometry" />
+        </mxCell>
+        <mxCell id="transactions__completed_at" parent="transactions" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;completed_at : TIMESTAMPTZ&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="454" x="8" y="516" as="geometry" />
+        </mxCell>
+        <mxCell id="transactions__updated_at" parent="transactions" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;updated_at : TIMESTAMPTZ  [NN]&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="454" x="8" y="540" as="geometry" />
+        </mxCell>
+        <mxCell id="transactions__rule0" parent="transactions" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=12;fontStyle=0;" value="&lt;div&gt;UNIQUE(payer_id, idempotency_key)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="23" width="454" x="8" y="568" as="geometry" />
+        </mxCell>
+        <mxCell id="transactions__rule1" parent="transactions" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=12;fontStyle=0;" value="&lt;div&gt;UNIQUE tuition_fee_id WHERE status = SUCCESS&lt;/div&gt;" vertex="1">
+          <mxGeometry height="23" width="454" x="8" y="591" as="geometry" />
+        </mxCell>
+        <mxCell id="transactions__rule2" parent="transactions" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=12;fontStyle=0;" value="&lt;div&gt;CHECK amount &amp;gt; 0; consent / delivery / deadlines&lt;/div&gt;" vertex="1">
+          <mxGeometry height="23" width="454" x="8" y="614" as="geometry" />
+        </mxCell>
+        <mxCell id="transactions__rule3" parent="transactions" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=12;fontStyle=0;" value="&lt;div&gt;INIT / PENDING_CONFIRM / OTP_SENT / PROCESSING&lt;/div&gt;" vertex="1">
+          <mxGeometry height="23" width="454" x="8" y="637" as="geometry" />
+        </mxCell>
+        <mxCell id="transactions__rule4" parent="transactions" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=12;fontStyle=0;" value="&lt;div&gt;SUCCESS / FAILED / EXPIRED / REVIEW&lt;/div&gt;" vertex="1">
+          <mxGeometry height="23" width="454" x="8" y="660" as="geometry" />
+        </mxCell>
+        <mxCell id="otps" parent="paymentdb" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;swimlane;horizontal=1;startSize=36;container=1;collapsible=0;rounded=0;fillColor=#DBEAFE;swimlaneFillColor=#FFFFFF;strokeColor=#6478C8;fontStyle=1;fontSize=17;" value="&lt;div&gt;OTPS&lt;/div&gt;" vertex="1">
+          <mxGeometry height="282" width="470" x="40" y="850" as="geometry" />
+        </mxCell>
+        <mxCell id="otps__id" parent="otps" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;PK  id : UUID&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="454" x="8" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="otps__transaction_id" parent="otps" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;FK  transaction_id : UUID  [NN,UQ]&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="454" x="8" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="otps__code_hmac" parent="otps" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;code_hmac : VARCHAR(64)  [NN]&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="454" x="8" y="84" as="geometry" />
+        </mxCell>
+        <mxCell id="otps__code_fingerprint" parent="otps" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;code_fingerprint : VARCHAR(64)  [UQ]&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="454" x="8" y="108" as="geometry" />
+        </mxCell>
+        <mxCell id="otps__expires_at" parent="otps" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;expires_at : TIMESTAMPTZ  [NN]&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="454" x="8" y="132" as="geometry" />
+        </mxCell>
+        <mxCell id="otps__used" parent="otps" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;used : BOOLEAN  [NN]&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="454" x="8" y="156" as="geometry" />
+        </mxCell>
+        <mxCell id="otps__attempts_count" parent="otps" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;attempts_count : INTEGER  [NN]&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="454" x="8" y="180" as="geometry" />
+        </mxCell>
+        <mxCell id="otps__created_at" parent="otps" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;created_at : TIMESTAMPTZ  [NN]&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="454" x="8" y="204" as="geometry" />
+        </mxCell>
+        <mxCell id="otps__rule0" parent="otps" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=12;fontStyle=0;" value="&lt;div&gt;UNIQUE transaction_id, code_fingerprint&lt;/div&gt;" vertex="1">
+          <mxGeometry height="23" width="454" x="8" y="232" as="geometry" />
+        </mxCell>
+        <mxCell id="otps__rule1" parent="otps" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=12;fontStyle=0;" value="&lt;div&gt;CHECK attempts_count ≥ 0; ON DELETE CASCADE&lt;/div&gt;" vertex="1">
+          <mxGeometry height="23" width="454" x="8" y="255" as="geometry" />
+        </mxCell>
+        <mxCell id="tuitiondb" parent="1" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;swimlane;startSize=42;horizontal=1;container=1;collapsible=0;rounded=0;fillColor=#F5F2FF;swimlaneFillColor=#FFFFFF;strokeColor=#A894CE;fontSize=20;fontStyle=1;" value="&lt;div&gt;tuition_db — Tuition Service&lt;/div&gt;" vertex="1">
+          <mxGeometry height="1180" width="550" x="1200" y="100" as="geometry" />
+        </mxCell>
+        <mxCell id="students" parent="tuitiondb" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;swimlane;horizontal=1;startSize=36;container=1;collapsible=0;rounded=0;fillColor=#DBEAFE;swimlaneFillColor=#FFFFFF;strokeColor=#6478C8;fontStyle=1;fontSize=17;" value="&lt;div&gt;STUDENTS&lt;/div&gt;" vertex="1">
+          <mxGeometry height="140" width="470" x="40" y="65" as="geometry" />
+        </mxCell>
+        <mxCell id="students__student_code" parent="students" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;PK  student_code : VARCHAR(20)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="454" x="8" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="students__full_name" parent="students" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;full_name : VARCHAR(100)  [NN]&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="454" x="8" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="students__faculty" parent="students" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;faculty : VARCHAR(100)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="454" x="8" y="84" as="geometry" />
+        </mxCell>
+        <mxCell id="students__major" parent="students" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;major : VARCHAR(100)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="454" x="8" y="108" as="geometry" />
+        </mxCell>
+        <mxCell id="tuition_fees" parent="tuitiondb" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;swimlane;horizontal=1;startSize=36;container=1;collapsible=0;rounded=0;fillColor=#DBEAFE;swimlaneFillColor=#FFFFFF;strokeColor=#6478C8;fontStyle=1;fontSize=17;" value="&lt;div&gt;TUITION_FEES&lt;/div&gt;" vertex="1">
+          <mxGeometry height="353" width="470" x="40" y="420" as="geometry" />
+        </mxCell>
+        <mxCell id="tuition_fees__id" parent="tuition_fees" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;PK  id : UUID&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="454" x="8" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="tuition_fees__student_code" parent="tuition_fees" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;FK  student_code : VARCHAR(20)  [NN]&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="454" x="8" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="tuition_fees__semester" parent="tuition_fees" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;semester : VARCHAR(30)  [NN]&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="454" x="8" y="84" as="geometry" />
+        </mxCell>
+        <mxCell id="tuition_fees__amount" parent="tuition_fees" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;amount : NUMERIC(18,0)  [NN]&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="454" x="8" y="108" as="geometry" />
+        </mxCell>
+        <mxCell id="tuition_fees__status" parent="tuition_fees" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;status : VARCHAR(20)  [NN]&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="454" x="8" y="132" as="geometry" />
+        </mxCell>
+        <mxCell id="tuition_fees__reserved_by_transaction_id" parent="tuition_fees" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;REF  reserved_by_transaction_id : UUID  [UQ]&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="454" x="8" y="156" as="geometry" />
+        </mxCell>
+        <mxCell id="tuition_fees__reservation_expires_at" parent="tuition_fees" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;reservation_expires_at : TIMESTAMPTZ&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="454" x="8" y="180" as="geometry" />
+        </mxCell>
+        <mxCell id="tuition_fees__paid_by_transaction_id" parent="tuition_fees" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;REF  paid_by_transaction_id : UUID  [UQ]&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="454" x="8" y="204" as="geometry" />
+        </mxCell>
+        <mxCell id="tuition_fees__created_at" parent="tuition_fees" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;created_at : TIMESTAMPTZ  [NN]&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="454" x="8" y="228" as="geometry" />
+        </mxCell>
+        <mxCell id="tuition_fees__updated_at" parent="tuition_fees" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontStyle=0;" value="&lt;div&gt;updated_at : TIMESTAMPTZ  [NN]&lt;/div&gt;" vertex="1">
+          <mxGeometry height="24" width="454" x="8" y="252" as="geometry" />
+        </mxCell>
+        <mxCell id="tuition_fees__rule0" parent="tuition_fees" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=12;fontStyle=0;" value="&lt;div&gt;UNIQUE(student_code, semester)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="23" width="454" x="8" y="280" as="geometry" />
+        </mxCell>
+        <mxCell id="tuition_fees__rule1" parent="tuition_fees" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=12;fontStyle=0;" value="&lt;div&gt;CHECK amount &amp;gt; 0; paid / reservation consistent&lt;/div&gt;" vertex="1">
+          <mxGeometry height="23" width="454" x="8" y="303" as="geometry" />
+        </mxCell>
+        <mxCell id="tuition_fees__rule2" parent="tuition_fees" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=12;fontStyle=0;" value="&lt;div&gt;UNPAID / PENDING_PAYMENT / PROCESSING / PAID&lt;/div&gt;" vertex="1">
+          <mxGeometry height="23" width="454" x="8" y="326" as="geometry" />
+        </mxCell>
+        <mxCell id="r_user_account" edge="1" parent="1" source="users__id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#475569;strokeWidth=1.5;fontFamily=Arial;fontSize=14;fontColor=#172B4D;labelBackgroundColor=#FFFFFF;labelBorderColor=none;jettySize=10;jumpStyle=arc;jumpSize=8;startArrow=none;endArrow=none;endFill=0;dashed=0;exitX=1;exitY=0.5;exitPerimeter=1;entryX=1;entryY=0.5;entryPerimeter=1;" target="accounts__user_id" value="&lt;div&gt;1 : 0..N&lt;/div&gt;">
+          <mxGeometry relative="1" y="23" as="geometry">
+            <Array as="points">
+              <mxPoint x="455" y="213" />
+              <mxPoint x="455" y="604" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r_account_debit" edge="1" parent="1" source="accounts__id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#475569;strokeWidth=1.5;fontFamily=Arial;fontSize=14;fontColor=#172B4D;labelBackgroundColor=#FFFFFF;labelBorderColor=none;jettySize=10;jumpStyle=arc;jumpSize=8;startArrow=none;endArrow=none;endFill=0;dashed=0;exitX=1;exitY=0.5;exitPerimeter=1;entryX=1;entryY=0.5;entryPerimeter=1;" target="account_debits__account_id" value="&lt;div&gt;1 : 0..N&lt;/div&gt;">
+          <mxGeometry relative="1" y="24" as="geometry">
+            <Array as="points">
+              <mxPoint x="425" y="568" />
+              <mxPoint x="425" y="1004" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r_payer_debit" edge="1" parent="1" source="users__id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#475569;strokeWidth=1.5;fontFamily=Arial;fontSize=14;fontColor=#172B4D;labelBackgroundColor=#FFFFFF;labelBorderColor=none;jettySize=10;jumpStyle=arc;jumpSize=8;startArrow=none;endArrow=none;endFill=0;dashed=0;exitX=1;exitY=0.5;exitPerimeter=1;entryX=1;entryY=0.5;entryPerimeter=1;" target="account_debits__payer_id" value="&lt;div&gt;1 : 0..N&lt;/div&gt;">
+          <mxGeometry relative="1" y="-18" as="geometry">
+            <Array as="points">
+              <mxPoint x="475" y="213" />
+              <mxPoint x="475" y="1028" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r_student_fee" edge="1" parent="1" source="students__student_code" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#475569;strokeWidth=1.5;fontFamily=Arial;fontSize=14;fontColor=#172B4D;labelBackgroundColor=#FFFFFF;labelBorderColor=none;jettySize=10;jumpStyle=arc;jumpSize=8;startArrow=none;endArrow=none;endFill=0;dashed=0;exitX=1;exitY=0.5;exitPerimeter=1;entryX=1;entryY=0.5;entryPerimeter=1;" target="tuition_fees__student_code" value="&lt;div&gt;1 : 0..N&lt;/div&gt;">
+          <mxGeometry relative="1" y="-25" as="geometry">
+            <Array as="points">
+              <mxPoint x="1735" y="213" />
+              <mxPoint x="1735" y="604" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r_tx_otp" edge="1" parent="1" source="transactions__id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#475569;strokeWidth=1.5;fontFamily=Arial;fontSize=14;fontColor=#172B4D;labelBackgroundColor=#FFFFFF;labelBorderColor=none;jettySize=10;jumpStyle=arc;jumpSize=8;startArrow=none;endArrow=none;endFill=0;dashed=0;exitX=1;exitY=0.5;exitPerimeter=1;entryX=1;entryY=0.5;entryPerimeter=1;" target="otps__transaction_id" value="&lt;div&gt;1 : 0..1&lt;/div&gt;">
+          <mxGeometry relative="1" y="-20" as="geometry">
+            <Array as="points">
+              <mxPoint x="1100" y="213" />
+              <mxPoint x="1100" y="1034" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r_user_tx" edge="1" parent="1" source="users__id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#475569;strokeWidth=1.5;fontFamily=Arial;fontSize=14;fontColor=#172B4D;labelBackgroundColor=#FFFFFF;labelBorderColor=none;jettySize=10;jumpStyle=arc;jumpSize=8;startArrow=none;endArrow=none;endFill=0;dashed=1;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;" target="transactions__payer_id" value="&lt;div&gt;1 : 0..N&lt;/div&gt;">
+          <mxGeometry relative="1" y="-18" as="geometry">
+            <Array as="points">
+              <mxPoint x="525" y="213" />
+              <mxPoint x="525" y="249" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r_account_tx" edge="1" parent="1" source="accounts__id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#475569;strokeWidth=1.5;fontFamily=Arial;fontSize=14;fontColor=#172B4D;labelBackgroundColor=#FFFFFF;labelBorderColor=none;jettySize=10;jumpStyle=arc;jumpSize=8;startArrow=none;endArrow=none;endFill=0;dashed=1;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;" target="transactions__account_id" value="&lt;div&gt;1 : 0..N&lt;/div&gt;">
+          <mxGeometry relative="1" y="-20" as="geometry">
+            <Array as="points">
+              <mxPoint x="550" y="568" />
+              <mxPoint x="550" y="273" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r_fee_tx" edge="1" parent="1" source="tuition_fees__id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#475569;strokeWidth=1.5;fontFamily=Arial;fontSize=14;fontColor=#172B4D;labelBackgroundColor=#FFFFFF;labelBorderColor=none;jettySize=10;jumpStyle=arc;jumpSize=8;startArrow=none;endArrow=none;endFill=0;dashed=1;exitX=0;exitY=0.5;exitPerimeter=1;entryX=1;entryY=0.5;entryPerimeter=1;" target="transactions__tuition_fee_id" value="&lt;div&gt;1 : 0..N&lt;/div&gt;">
+          <mxGeometry relative="1" y="-18" as="geometry">
+            <Array as="points">
+              <mxPoint x="1160" y="568" />
+              <mxPoint x="1160" y="297" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r_tx_debit" edge="1" parent="1" source="transactions__id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#475569;strokeWidth=1.5;fontFamily=Arial;fontSize=14;fontColor=#172B4D;labelBackgroundColor=#FFFFFF;labelBorderColor=none;jettySize=10;jumpStyle=arc;jumpSize=8;startArrow=none;endArrow=none;endFill=0;dashed=1;exitX=1;exitY=0.5;exitPerimeter=1;entryX=1;entryY=0.5;entryPerimeter=1;" target="account_debits__transaction_id" value="&lt;div&gt;1 : 0..1&lt;/div&gt;">
+          <mxGeometry relative="1" y="-16" as="geometry">
+            <Array as="points">
+              <mxPoint x="1140" y="213" />
+              <mxPoint x="1140" y="1320" />
+              <mxPoint x="510" y="1320" />
+              <mxPoint x="510" y="980" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="legend" parent="1" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;shape=note;fillColor=#F8FAFC;strokeColor=#CBD5E1;align=left;fontSize=15;spacingLeft=16;" value="&lt;div&gt;PK: khóa chính. FK: khóa ngoại cùng database. REF: tham chiếu logic xuyên service. NN: NOT NULL. UQ: UNIQUE.&lt;br&gt;Đường liền: FK vật lý; đường đứt: tham chiếu logic kiểm tra qua API. Tiền là VND nguyên NUMERIC(18,0).&lt;br&gt;transactions.tuition_fee_id: một khoản học phí có nhiều lần thử, tối đa một SUCCESS.&lt;br&gt;tuition_fees.reserved_by_transaction_id: giao dịch giữ chỗ; tuition_fees.paid_by_transaction_id: giao dịch đã thanh toán.&lt;br&gt;Hai tham chiếu giữ chỗ/đã thu đều tùy chọn và UNIQUE (0..1 ở mỗi đầu), không phải FK vật lý xuyên database.&lt;/div&gt;" vertex="1">
+          <mxGeometry height="145" width="1700" x="45" y="1380" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

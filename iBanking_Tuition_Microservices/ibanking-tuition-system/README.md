@@ -1,131 +1,130 @@
 # iBanking TDTU — Phân hệ đóng học phí
 
-Dự án giữa kỳ môn CS504070 — Kiến trúc hướng dịch vụ, HK1/2026–2027.
-Ứng dụng mô phỏng: số dư, tài khoản và học phí là dữ liệu demo.
+Dự án giữa kỳ CS504070, Kiến trúc hướng dịch vụ, HK1/2026–2027. Hệ thống mô phỏng dùng số dư tài khoản để thanh toán toàn bộ một khoản học phí TDTU, cho chính người nộp hoặc sinh viên khác.
 
-## 1. Chạy nhanh
+## 1. Cài đặt và chạy
 
-Cần Docker Desktop đang chạy Linux containers và Docker Compose v2.
-Giải nén, mở terminal tại thư mục chứa `docker-compose.yml`:
+Cài và mở **Docker Desktop**, chờ Docker Engine sẵn sàng. Dùng Linux containers và Docker Compose v2. Mở thư mục `ibanking-tuition-system` chứa `docker-compose.yml`.
+
+- Windows: nhấp đúp **`start-demo.bat`**.
+- macOS/Linux: mở terminal tại thư mục dự án, chạy **`sh start-demo.sh`**.
+- Hoặc chạy lệnh chung:
 
 ```sh
 docker compose up -d --build --wait --wait-timeout 180
 docker compose ps
 ```
 
-- Giao diện: http://localhost:8080
-- Email demo/Mailpit: http://localhost:8025
-- Swagger: http://localhost:8080/docs/user, http://localhost:8080/docs/tuition, http://localhost:8080/docs/payment
-- ReDoc: thay `/docs/` bằng `/redoc/`.
+Không cần tạo `.env` để chạy demo mặc định. Docker cung cấp Python, PostgreSQL và các thư viện. Lần đầu cần mạng để tải image và dependencies.
 
-Nếu cổng đang được ứng dụng khác dùng, sao chép `.env.example` thành `.env`, đổi `WEB_PORT` và `MAIL_UI_PORT`, rồi chạy lại.
+| Trang | Địa chỉ mặc định |
+|---|---|
+| Ứng dụng | http://localhost:8080 |
+| Hộp thư email demo | http://localhost:8080/mail/ |
+| Swagger User | http://localhost:8080/docs/user |
+| Swagger Tuition | http://localhost:8080/docs/tuition |
+| Swagger Payment | http://localhost:8080/docs/payment |
 
-Bản này dùng Compose project `ibanking-tuition-v3`, tạo volume mới cho schema v3. Không dùng lại volume bản cũ. Thay đổi `.env` về mật khẩu PostgreSQL sau khi volume đã tạo không tự đổi mật khẩu trong database.
+Nếu cổng bị chiếm, dừng bản dự án cũ. Hoặc sao chép `.env.example` thành `.env`, đổi `WEB_PORT` / `MAIL_UI_PORT`; script in đúng cổng web sau khi chạy. Bản này giữ project Compose `ibanking-tuition-v4` và schema của bản trước; thay tài liệu không yêu cầu reset database.
 
-## 2. Tài khoản và dữ liệu mẫu
+## 2. Dữ liệu mẫu
 
-Mật khẩu tất cả tài khoản: **123456**.
+Mật khẩu cả bốn tài khoản: **123456**. Số dư là tiền mô phỏng.
 
-| Username | Họ tên | Số dư ban đầu | Email |
+| Username | Người nộp | Số dư ban đầu | Email |
 |---|---|---:|---|
 | nguyenvana | Nguyễn Văn A | 15.000.000 đ | user.a@demo.local |
 | tranthib | Trần Thị B | 20.000.000 đ | user.b@demo.local |
 | phaminhc | Phạm Minh C | 2.000.000 đ | user.c@demo.local |
 | doquangd | Đỗ Quang D | 20.000.000 đ | user.d@demo.local |
 
-| MSSV | Học phí | Trạng thái ban đầu |
-|---|---:|---|
-| 523H0120 | 11.500.000 đ | Chưa thanh toán |
-| 523H0121 | 9.800.000 đ | Chưa thanh toán |
-| 523H0122 | 7.400.000 đ | Đã thanh toán |
-| 523H0123 | 8.700.000 đ | Chưa thanh toán |
+| MSSV | Sinh viên | Học phí | Trạng thái ban đầu |
+|---|---|---:|---|
+| 523H0120 | Lê Văn C | 11.500.000 đ | Chưa thanh toán |
+| 523H0121 | Phạm Minh D | 9.800.000 đ | Chưa thanh toán |
+| 523H0122 | Nguyễn Thị E | 7.400.000 đ | Đã thanh toán từ trước |
+| 523H0123 | Trần Văn F | 8.700.000 đ | Chưa thanh toán |
 
-## 3. Luồng sử dụng
+Khoản 523H0122 đã được thu trước thời điểm mô phỏng, không thuộc các giao dịch mới của bốn tài khoản seed. Người nộp và sinh viên là hai vai trò khác nhau; nhập MSSV của ai thì thanh toán cho sinh viên đó.
 
-1. Đăng nhập `nguyenvana / 123456`.
-2. Tra cứu `523H0120`, chọn Thanh toán. Thông tin người nộp gồm tên, điện thoại, email lấy từ tài khoản và chỉ cho đọc.
-3. Kiểm tra sinh viên, học phí, số dư; đồng ý điều khoản rồi gửi OTP.
-4. Mở Mailpit, chọn email gửi đến `user.a@demo.local`, nhập mã sáu chữ số.
-5. Kết quả thành công: số dư còn 3.500.000 đ, học phí đã thanh toán, lịch sử có SUCCESS và có email biên nhận.
-6. Có thể tải lại trang rồi chọn Tiếp tục trong lịch sử để nhập OTP. Nút Chi tiết cho xem mã, thời gian, trạng thái và lý do kết thúc.
+## 3. Sử dụng và demo
 
-Giữ chỗ tối đa 8 phút từ khi tạo. OTP có hạn tối đa 5 phút và không vượt thời hạn giữ chỗ; giao diện hiển thị thời gian thực còn lại. OTP chỉ sử dụng thành công một lần. Năm lần nhập sai kết thúc giao dịch. Không thanh toán từng phần.
+1. Đăng nhập **nguyenvana / 123456**.
+2. Nhập **523H0120**. Dừng nhập khoảng 450 ms để hệ thống tự tra cứu.
+3. Chọn **Thanh toán**, kiểm tra người nộp, sinh viên, học phí và số dư. Thông tin người nộp chỉ đọc, lấy từ tài khoản đăng nhập.
+4. Đồng ý điều khoản rồi chọn **Gửi OTP qua email**.
+5. Mở hộp thư demo `/mail/`, đọc thư mới nhất gửi đúng email người nộp và nhập OTP sáu chữ số.
+6. Chọn **Xác nhận thanh toán**, chờ kết quả cuối. Trên seed mới: số dư còn **3.500.000 đ**, học phí PAID, lịch sử SUCCESS và có email biên nhận.
+7. Xem chi tiết/lịch sử. Giao dịch chưa hết hạn có thể tiếp tục sau khi đóng hộp thoại hoặc tải lại trang.
 
-## 4. Kiến trúc và dữ liệu
+OTP tối đa năm phút, gắn một giao dịch, duy nhất giữa các giao dịch còn hiệu lực và dùng thành công một lần. Chính sách triển khai giữ chỗ tối đa tám phút; nhập sai OTP năm lần kết thúc giao dịch. Khi SMTP gián đoạn, worker phục hồi trong thời hạn cũ; dùng mã ở email mới nhất.
 
-| Thành phần | Trách nhiệm |
-|---|---|
-| Web + Nginx | Giao diện, định tuyến REST, Swagger/ReDoc |
-| User/Account Service | Username/password, JWT, thông tin người nộp, số dư và ghi nợ chống lặp |
-| Tuition Service | Sinh viên, khoản học phí, giữ chỗ độc quyền và trạng thái PAID |
-| Payment Service | Giao dịch, điều khoản, OTP, điều phối thanh toán, lịch sử, khôi phục, email |
-| PostgreSQL 15 | Ba database riêng; FK trong từng database, không ghi chéo database giữa service |
-| Mailpit | Nhận thư SMTP demo; có thể cấu hình SMTP thật qua `.env` khi cần |
+PROCESSING nghĩa là đang xử lý/phục hồi; chưa được coi là thành công. REVIEW cần đối chiếu payment, debit ledger và học phí theo cùng transaction ID. Xem [thiết kế](docs/DESIGN_DECISIONS.md).
 
-User/Account và Tuition dùng transaction PostgreSQL cục bộ và `SELECT ... FOR UPDATE`. Payment dùng Saga retry-forward: cùng transaction ID cho mọi lần thử, lưu trạng thái trước khi gọi dịch vụ và chỉ SUCCESS sau khi cả ghi nợ/học phí đã hoàn tất.
+Phạm vi nghiệp vụ: đăng nhập bằng username/password, thông tin tài khoản, tra cứu, trả toàn bộ học phí, OTP, kết quả và lịch sử. Hệ thống không cung cấp đăng ký, nạp tiền, chuyển khoản, trả một phần hoặc hủy thanh toán công khai.
 
-Một khóa advisory trong PostgreSQL bảo đảm một giao dịch chỉ có một luồng điều phối tại một thời điểm. Cờ `release_pending` lưu bền việc cần mở lại học phí; worker thử lại cả khi payment đã FAILED/EXPIRED/CANCELLED. Trước khi mở lại, kiểm tra sổ ghi nợ. Giao dịch đã ghi nợ không tự động hết hạn/mở học phí. Chi tiết tại `docs/DESIGN_DECISIONS.md`.
+## 4. Kiểm thử
 
-## 5. Kiểm thử
-
-### Kiểm thử với PostgreSQL riêng, không thay đổi dữ liệu demo
+Bộ kiểm thử được giữ để kiểm tra luồng nghiệp vụ, API và hai tình huống đồng thời bắt buộc:
 
 ```sh
 docker compose --profile test run --build --rm test-runner
 ```
 
-Runner thực hiện kiểm thử tĩnh, hành vi và 15 bài tích hợp trên các database `ibk_test_*` được tạo riêng rồi xóa. PostgreSQL là thật; các API FastAPI được gọi trong tiến trình kiểm thử, SMTP được thay bằng hộp thư trong bộ nhớ để kiểm tra nội dung. Không nhầm bộ này với kiểm thử toàn bộ Nginx/Mailpit.
-
-### Kiểm thử toàn hệ thống HTTP + Mailpit
-
-Sau khi stack chạy, trên Python 3.11+:
+Runner tạo/xóa database `ibk_test_*` riêng; không đổi dữ liệu demo. Bộ toàn hệ thống qua Nginx, ba service, PostgreSQL và SMTP/Mailpit:
 
 ```sh
-python -m venv .venv
-# Windows: .venv\Scripts\activate
-# macOS/Linux: source .venv/bin/activate
-python -m pip install -r tests/requirements.txt
-python tests/test_concurrency.py
+docker compose --profile test run --build --rm http-tests
 ```
 
-Hai bài này dùng số dư/học phí seed của ứng dụng và thực sự thay đổi dữ liệu demo. Chạy trước demo thủ công hoặc dùng một Compose project/volume riêng. Cần dữ liệu seed ban đầu.
+**`http-tests` cần seed mới và thực sự thay đổi số dư/học phí demo.** Chạy trước thanh toán bằng tay hoặc chủ động về seed theo mục 6. Hướng dẫn, test matrix và cách ghi nhận minh chứng: [docs/TESTING.md](docs/TESTING.md). Skipped không phải PASS.
 
-Chạy cục bộ những kiểm tra không cần database:
+## 5. Email
+
+Mặc định Mailpit nhận SMTP :1025 và hiển thị hộp thư local qua `/mail/` (HTTP/API :8025 trong mạng container). Thư có đúng To của người nộp nhưng không gửi ra hộp thư Internet.
+
+Nếu cần gửi Internet: trước lần khởi tạo đầu, tạo `.env` từ `.env.example`, cấu hình `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_STARTTLS` theo provider và đặt `DEMO_EMAIL_A/B/C/D` thành bốn email khác nhau. Seed email không tự áp dụng lại cho volume đã có. Không sửa email người nộp trên màn thanh toán.
+
+## 6. Dừng, chạy lại và xem lỗi
+
+Dừng, giữ dữ liệu:
 
 ```sh
-python -m pytest tests/test_static_contracts.py tests/test_payment_unit.py -v
-node tests/test_frontend.cjs
-```
-
-Kết quả thực tế và phạm vi kiểm tra: `docs/TEST_RESULTS.md`. Các bài bị skip không được coi là đã đạt.
-
-## 6. Dừng, xem lỗi và làm mới dữ liệu
-
-```sh
-docker compose logs --tail 100 payment-service
-docker compose logs --tail 100 postgres-db
 docker compose down
 ```
 
-`down` giữ dữ liệu. Chỉ khi muốn xóa dữ liệu demo của project v3 để chạy lại từ seed:
+Chỉ khi chủ động muốn xóa dữ liệu và hộp thư demo của project hiện tại để về seed ban đầu:
 
 ```sh
 docker compose down -v
 docker compose up -d --build --wait --wait-timeout 180
 ```
 
-Đang PROCESSING: đợi worker khôi phục, xem lại lịch sử. REVIEW: cần kiểm tra sổ ghi nợ, payment và chủ giữ chỗ; không sửa số dư/trạng thái tùy ý. Hướng dẫn đối soát ở `docs/DESIGN_DECISIONS.md`.
+`down -v` xóa volume. Thay mật khẩu database trong `.env` sau khi volume đã tạo không tự đổi mật khẩu trong PostgreSQL.
 
-## 7. Tài liệu nộp và bảo vệ
+Xem lỗi:
 
-- `docs/ANALYSIS.md`: nghiệp vụ, quy tắc dữ liệu, use case, luồng lỗi.
-- `docs/diagrams/`: Use Case, ERD và Microservices Architecture, bản SVG/PNG/DOT.
-- `docs/REST_API_Design.md`: URI, HTTP method, request, response và status code.
-- `docs/openapi/`: hợp đồng OpenAPI xuất từ các service.
-- `docs/DESIGN_DECISIONS.md`: transaction, concurrency, phục hồi, bảo mật, liên hệ bài học.
-- `docs/RUBRIC_CHECKLIST.md`: đối chiếu đúng tám yêu cầu đề.
-- `docs/DEMO_SCRIPT.md`: trình diễn và câu hỏi bảo vệ.
-- `docs/TEST_RESULTS.md`: kết quả đã kiểm tra và giới hạn.
-- `docs/CHANGELOG_FIXES.md`: thay đổi từ ZIP người dùng cung cấp.
+```sh
+docker compose logs --tail 100 postgres-db
+docker compose logs --tail 100 user-service tuition-service payment-service gateway
+```
 
-Ứng dụng sử dụng tài khoản ngân hàng và tiền mô phỏng. Mailpit mặc định nhận email trong môi trường demo, không chuyển thư tới hộp thư Internet. SMTP có thể gửi lặp biên nhận nếu tiến trình dừng sau khi gửi mà chưa lưu xác nhận; Message-ID cố định giúp nhận diện cùng biên nhận, không phải bảo đảm SMTP gửi đúng một lần. Ngược lại, ghi nợ và thanh toán học phí được bảo vệ chống lặp bằng các ràng buộc và transaction tại database.
+## 7. Hồ sơ và sơ đồ draw.io
+
+| Nội dung | Vị trí |
+|---|---|
+| Phân tích nghiệp vụ, UC01–UC08 | [docs/ANALYSIS.md](docs/ANALYSIS.md) |
+| Kiến trúc, data ownership, transaction/concurrency | [docs/DESIGN_DECISIONS.md](docs/DESIGN_DECISIONS.md) |
+| REST API: URI, method, request, response, status | [docs/REST_API_Design.md](docs/REST_API_Design.md); Swagger khi chạy |
+| Kiểm thử và minh chứng | [docs/TESTING.md](docs/TESTING.md) |
+| Database và seed | `database/init/` |
+| Backend | `services/user-service`, `tuition-service`, `payment-service` |
+| Giao diện và gateway | `frontend/`, `gateway/` |
+
+Ba sơ đồ có nguồn draw.io chỉnh sửa được và PNG xem nhanh trong `docs/diagrams/`:
+
+- `usecase.drawio` / `usecase.png`.
+- `erd.drawio` / `erd.png`.
+- `microservices.drawio` / `microservices.png`.
+
+Mở **app.diagrams.net**, chọn **File → Open From → Device** (tiếng Việt: **Tập tin → Mở từ → Thiết bị**) rồi chọn `.drawio`. Các hình, bảng, chữ và đường nối là đối tượng native có thể sửa riêng. Sau khi sửa, lưu `.drawio` và xuất lại PNG cùng tên để ảnh và nguồn khớp nhau. Draw.io chỉ cần để chỉnh sơ đồ, không cần để chạy ứng dụng.

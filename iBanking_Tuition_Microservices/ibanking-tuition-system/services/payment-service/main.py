@@ -10,6 +10,7 @@ import threading
 from contextlib import contextmanager, asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
+from typing import Literal
 from uuid import UUID, uuid4
 
 import httpx
@@ -17,12 +18,14 @@ import jwt
 import psycopg2
 from psycopg2.extras import RealDictCursor
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Response
+from fastapi.responses import JSONResponse
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials, APIKeyHeader
 from pydantic import BaseModel, ConfigDict, Field
 
 @asynccontextmanager
 async def lifespan(_app):
     if not all((DB_URL, JWT_SECRET, INTERNAL_TOKEN, OTP_SECRET)):
-        raise RuntimeError('Thiếu DATABASE_URL/JWT_SECRET/INTERNAL_API_TOKEN/OTP_SECRET')
+        raise RuntimeError('Thiếu cấu hình database/JWT_SECRET/INTERNAL_API_TOKEN/OTP_SECRET')
     STOP.clear()
     worker = threading.Thread(target=reconciler_loop, daemon=True, name='payment-recovery')
     worker.start()
@@ -33,10 +36,14 @@ async def lifespan(_app):
         await asyncio.to_thread(worker.join, 6)
 
 
-app = FastAPI(title='iBanking Payment Service', version='3.0.0', lifespan=lifespan,
+app = FastAPI(title='iBanking Payment Service', version='4.0.0', lifespan=lifespan,
               docs_url='/docs/payment', redoc_url='/redoc/payment', openapi_url='/openapi/payment.json')
 log = logging.getLogger('payments')
 DB_URL = os.getenv('DATABASE_URL', '')
+if not DB_URL and os.getenv('DB_NAME'):
+    DB_URL = psycopg2.extensions.make_dsn(
+        host=os.getenv('DB_HOST', 'postgres-db'), port=os.getenv('DB_PORT', '5432'),
+        dbname=os.environ['DB_NAME'], user=os.environ['DB_USER'], password=os.environ['DB_PASSWORD'])
 USER_URL = os.getenv('USER_SERVICE_URL', 'http://user-service:3001')
 TUITION_URL = os.getenv('TUITION_SERVICE_URL', 'http://tuition-service:3002')
 JWT_SECRET = os.getenv('JWT_SECRET', '')
@@ -49,7 +56,7 @@ SMTP_USERNAME = os.getenv('SMTP_USERNAME', '')
 SMTP_PASSWORD = os.getenv('SMTP_PASSWORD', '')
 SMTP_STARTTLS = os.getenv('SMTP_STARTTLS', 'false').lower() == 'true'
 STOP = threading.Event()
-TERMINAL = {'SUCCESS', 'FAILED', 'EXPIRED', 'CANCELLED', 'REVIEW'}
+TERMINAL = {'SUCCESS', 'FAILED', 'EXPIRED', 'REVIEW'}
 
 
 def now():
@@ -58,7 +65,8 @@ def now():
 
 @contextmanager
 def db():
-    conn = psycopg2.connect(DB_URL, cursor_factory=RealDictCursor, connect_timeout=5)
+    conn = psycopg2.connect(DB_URL, cursor_factory=RealDictCursor, connect_timeout=5,
+                            options='-c statement_timeout=15000 -c lock_timeout=5000')
     try:
         yield conn
         conn.commit()
@@ -87,11 +95,15 @@ def transaction_lock(tx_id, blocking=True):
         yield acquired
 
 
-def require_user(authorization: str | None = Header(default=None)):
-    if not authorization or not authorization.startswith('Bearer '):
+bearer = HTTPBearer(auto_error=False, scheme_name='BearerJWT')
+
+
+def require_user(credentials: HTTPAuthorizationCredentials | None = Depends(bearer)):
+    if credentials is None or credentials.scheme.lower() != 'bearer':
         raise HTTPException(401, 'Cần đăng nhập')
     try:
-        claims = jwt.decode(authorization[7:], JWT_SECRET, algorithms=['HS256'], options={'require': ['exp', 'sub']})
+        claims = jwt.decode(credentials.credentials, JWT_SECRET, algorithms=['HS256'],
+                            options={'require': ['exp', 'sub']})
         UUID(claims['sub'])
         return claims
     except (jwt.InvalidTokenError, KeyError, ValueError, TypeError):
@@ -154,20 +166,22 @@ class PaymentView(BaseModel):
     studentName: str
     semester: str
     amount: int
-    status: str
+    status: Literal['INIT', 'PENDING_CONFIRM', 'OTP_SENT', 'PROCESSING', 'SUCCESS', 'FAILED', 'EXPIRED', 'REVIEW']
     failureReason: str | None
     createdAt: datetime
     completedAt: datetime | None
     expiresAt: datetime
     otpExpiresAt: datetime | None
+    otpSentAt: datetime | None
     releasePending: bool
 
 
 class OTPView(BaseModel):
     transactionId: UUID
-    status: str
+    status: Literal['OTP_SENT']
     otpExpiresAt: datetime
     otpExpiresIn: int
+    otpSentAt: datetime | None
 
 
 class HistoryView(BaseModel):
@@ -194,17 +208,17 @@ def public_tx(tx):
             'semester': tx['semester'], 'amount': int(tx['amount']), 'status': tx['status'],
             'failureReason': tx['failure_reason'], 'createdAt': tx['created_at'],
             'completedAt': tx['completed_at'], 'expiresAt': tx['expires_at'],
-            'otpExpiresAt': tx['otp_expires_at'], 'releasePending': tx['release_pending']}
+            'otpExpiresAt': tx['otp_expires_at'], 'otpSentAt': tx['otp_sent_at'], 'releasePending': tx['release_pending']}
 
 
 def set_status(tx_id, status, reason=None):
     """Caller holds transaction_lock. Terminal results cannot be overwritten by stale work."""
     with db() as conn, conn.cursor() as cur:
         cur.execute('''UPDATE transactions SET status=%s,failure_reason=%s,updated_at=now(),
-          completed_at=CASE WHEN %s IN ('SUCCESS','FAILED','EXPIRED','CANCELLED','REVIEW')
+          completed_at=CASE WHEN %s IN ('SUCCESS','FAILED','EXPIRED','REVIEW')
                             THEN COALESCE(completed_at,now()) ELSE completed_at END,
           release_pending=CASE WHEN %s='SUCCESS' THEN FALSE ELSE release_pending END
-          WHERE id=%s AND status NOT IN ('SUCCESS','FAILED','EXPIRED','CANCELLED','REVIEW')''',
+          WHERE id=%s AND status NOT IN ('SUCCESS','FAILED','EXPIRED','REVIEW')''',
                     (status, reason, status, status, str(tx_id)))
         if status in TERMINAL:
             cur.execute('UPDATE otps SET used=TRUE,code_fingerprint=NULL WHERE transaction_id=%s', (str(tx_id),))
@@ -212,7 +226,7 @@ def set_status(tx_id, status, reason=None):
 
 def cleanup(tx):
     """Keep release_pending until acknowledged; never release a charged fee."""
-    if not tx['release_pending'] or tx['status'] not in {'FAILED', 'EXPIRED', 'CANCELLED'}:
+    if not tx['release_pending'] or tx['status'] not in {'FAILED', 'EXPIRED'}:
         return
     try:
         ledger = upstream('GET', USER_URL, f"/internal/accounts/{tx['account_id']}/debits/{tx['id']}")
@@ -306,6 +320,8 @@ def recover_one(tx_id, blocking=False):
         try:
             if tx['status'] == 'INIT':
                 reserve_payment(tx)
+            elif tx['status'] == 'OTP_SENT' and tx['otp_sent_at'] is None:
+                deliver_otp(tx)
             elif tx['status'] == 'PROCESSING':
                 run_saga(tx)
             tx = load_tx(tx_id)
@@ -320,9 +336,10 @@ def reconcile_once():
     with db() as conn, conn.cursor() as cur:
         cur.execute('''SELECT id FROM transactions WHERE retry_after<=now() AND (
           status IN ('INIT','PROCESSING') OR
+          (status='OTP_SENT' AND otp_sent_at IS NULL) OR
           (status IN ('PENDING_CONFIRM','OTP_SENT') AND
             LEAST(expires_at,COALESCE(otp_expires_at,expires_at))<=now()) OR
-          (status IN ('FAILED','EXPIRED','CANCELLED') AND release_pending) OR
+          (status IN ('FAILED','EXPIRED') AND release_pending) OR
           (status='SUCCESS' AND notification_sent_at IS NULL))
           ORDER BY retry_after,created_at LIMIT 50''')
         pending = [r['id'] for r in cur.fetchall()]
@@ -341,113 +358,159 @@ def reconciler_loop():
             log.exception('Recovery database error')
 
 
-@app.get('/health')
+
+class ErrorView(BaseModel):
+    detail: str | list[dict]
+
+
+def error_responses(*codes):
+    labels = {400: 'Yêu cầu không hợp lệ', 401: 'Cần đăng nhập', 403: 'Không có quyền',
+              404: 'Không tìm thấy', 409: 'Xung đột trạng thái', 410: 'Đã hết hạn',
+              422: 'Dữ liệu hoặc điều kiện nghiệp vụ không hợp lệ',
+              429: 'Đã vượt số lần nhập OTP', 503: 'Dịch vụ tạm gián đoạn'}
+    return {code: {'model': ErrorView, 'description': labels[code]} for code in codes}
+
+
+class HealthView(BaseModel):
+    status: Literal['ok']
+
+
+def database_unavailable(_request, _exc):
+    return JSONResponse(status_code=503, content={'detail': 'Cơ sở dữ liệu tạm gián đoạn; vui lòng thử lại'})
+
+
+app.add_exception_handler(psycopg2.DatabaseError, database_unavailable)
+app.router.responses.update(error_responses(503))
+
+
+@app.get('/health', response_model=HealthView)
 def health():
     with db() as conn, conn.cursor() as cur:
-        cur.execute('SELECT 1')
+        cur.execute('SELECT id,otp_sent_at,terms_accepted_at FROM transactions LIMIT 1')
     return {'status': 'ok'}
 
 
-@app.post('/api/v1/payments', status_code=201, response_model=PaymentView)
+@app.post('/api/v1/payments', status_code=201, response_model=PaymentView,
+          responses={200: {'model': PaymentView, 'description': 'Giao dịch đã tồn tại'}, **error_responses(401, 404, 409, 410, 422)})
 def initiate_payment(body: NewPayment, response: Response, current=Depends(require_user),
-                     idempotency_key: str | None = Header(default=None)):
-    if not idempotency_key or not 8 <= len(idempotency_key) <= 100:
-        raise HTTPException(400, 'Idempotency-Key phải dài 8–100 ký tự')
-    with db() as conn, conn.cursor() as cur:
-        cur.execute('SELECT * FROM transactions WHERE payer_id=%s AND idempotency_key=%s', (current['sub'], idempotency_key))
-        original = cur.fetchone()
-    if not original:
-        payer = upstream('GET', USER_URL, f"/internal/users/{current['sub']}/account")
-        fee = upstream('GET', TUITION_URL, f'/internal/tuitions/{body.tuitionFeeId}')
-        if fee['status'] == 'PAID':
-            raise HTTPException(409, 'Học phí đã được thanh toán')
-        if payer['balance'] < fee['amount']:
-            raise HTTPException(422, 'Số dư không đủ')
-        tx_id = uuid4()
+                     idempotency_key: str = Header(..., min_length=8, max_length=100, description='Khóa bắt buộc, giữ nguyên khi thử lại cùng yêu cầu')):
+    with transaction_lock(f"create:{current['sub']}:{idempotency_key}"):
         with db() as conn, conn.cursor() as cur:
-            cur.execute('''INSERT INTO transactions(id,payer_id,account_id,tuition_fee_id,student_code,
-              student_name,semester,amount,idempotency_key,expires_at) VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
-              ON CONFLICT(payer_id,idempotency_key) DO NOTHING''',
-                        (str(tx_id), current['sub'], payer['accountId'], str(body.tuitionFeeId), fee['mssv'],
-                         fee['studentName'], fee['semester'], fee['amount'], idempotency_key, now()+timedelta(minutes=8)))
             cur.execute('SELECT * FROM transactions WHERE payer_id=%s AND idempotency_key=%s', (current['sub'], idempotency_key))
             original = cur.fetchone()
-    if str(original['tuition_fee_id']) != str(body.tuitionFeeId):
-        raise HTTPException(409, 'Idempotency-Key đã dùng với khoản học phí khác')
-    with transaction_lock(original['id']):
-        tx = expire(load_tx(original['id']))
-        if tx['status'] == 'INIT':
-            reserve_payment(tx)
-        tx = load_tx(tx['id'])
-        if tx['status'] == 'FAILED':
-            raise HTTPException(409, tx['failure_reason'])
-        if tx['status'] == 'EXPIRED':
-            raise HTTPException(410, 'Giao dịch đã hết hạn; hãy tạo yêu cầu mới')
-        if tx['status'] != 'PENDING_CONFIRM':
-            response.status_code = 200
-        return public_tx(tx)
+        created = False
+        if not original:
+            payer = upstream('GET', USER_URL, f"/internal/users/{current['sub']}/account")
+            fee = upstream('GET', TUITION_URL, f'/internal/tuitions/{body.tuitionFeeId}')
+            if fee['status'] == 'PAID':
+                raise HTTPException(409, 'Học phí đã được thanh toán')
+            if payer['balance'] < fee['amount']:
+                raise HTTPException(422, 'Số dư không đủ')
+            tx_id = uuid4()
+            with db() as conn, conn.cursor() as cur:
+                cur.execute('''INSERT INTO transactions(id,payer_id,account_id,tuition_fee_id,student_code,
+                  student_name,semester,amount,idempotency_key,expires_at) VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+                  ON CONFLICT(payer_id,idempotency_key) DO NOTHING''',
+                            (str(tx_id), current['sub'], payer['accountId'], str(body.tuitionFeeId), fee['mssv'],
+                             fee['studentName'], fee['semester'], fee['amount'], idempotency_key, now()+timedelta(minutes=8)))
+                cur.execute('SELECT * FROM transactions WHERE payer_id=%s AND idempotency_key=%s', (current['sub'], idempotency_key))
+                original = cur.fetchone()
+                created = str(original['id']) == str(tx_id)
+        if str(original['tuition_fee_id']) != str(body.tuitionFeeId):
+            raise HTTPException(409, 'Idempotency-Key đã dùng với khoản học phí khác')
+        with transaction_lock(original['id']):
+            tx = expire(load_tx(original['id']))
+            if tx['status'] == 'INIT':
+                reserve_payment(tx)
+            tx = load_tx(tx['id'])
+            if tx['status'] == 'FAILED':
+                raise HTTPException(409, tx['failure_reason'])
+            if tx['status'] == 'EXPIRED':
+                raise HTTPException(410, 'Giao dịch đã hết hạn; hãy tạo yêu cầu mới')
+            response.status_code = 201 if created else 200
+            return public_tx(tx)
 
 
 def otp_result(tx):
     return {'transactionId': str(tx['id']), 'status': tx['status'], 'otpExpiresAt': tx['otp_expires_at'],
-            'otpExpiresIn': max(0, int((tx['otp_expires_at']-now()).total_seconds()))}
+            'otpExpiresIn': max(0, int((tx['otp_expires_at']-now()).total_seconds())),
+            'otpSentAt': tx['otp_sent_at']}
 
 
-@app.post('/api/v1/payments/{transaction_id}/confirm', response_model=OTPView)
+def deliver_otp(tx):
+    """Caller holds payment lock. Unacknowledged SMTP attempts always issue a fresh code.
+
+    No plaintext OTP is stored. The durable otp_sent_at flag lets the worker recover
+    a crash between committing the OTP and sending/acknowledging the email.
+    """
+    tx = expire(load_tx(tx['id']))
+    if tx['status'] == 'EXPIRED':
+        raise HTTPException(410, 'Giao dịch hoặc OTP đã hết hạn')
+    if tx['status'] == 'OTP_SENT' and tx['otp_sent_at'] is not None:
+        return otp_result(tx)
+    if tx['status'] not in {'PENDING_CONFIRM', 'OTP_SENT'}:
+        raise HTTPException(409, f'Không thể gửi OTP cho giao dịch {tx["status"]}')
+    fee = upstream('GET', TUITION_URL, f"/internal/tuitions/{tx['tuition_fee_id']}")
+    if fee['reservedBy'] != str(tx['id']) or fee['status'] != 'PENDING_PAYMENT':
+        set_status(tx['id'], 'EXPIRED', 'Không còn giữ chỗ khoản học phí')
+        cleanup(load_tx(tx['id']))
+        raise HTTPException(410, 'Giao dịch không còn giữ chỗ')
+    payer = upstream('GET', USER_URL, f"/internal/users/{tx['payer_id']}/account")
+    if payer['balance'] < int(tx['amount']):
+        set_status(tx['id'], 'FAILED', 'Số dư không đủ tại thời điểm xác nhận')
+        cleanup(load_tx(tx['id']))
+        raise HTTPException(422, 'Số dư không đủ')
+    tx = expire(load_tx(tx['id']))
+    if tx['status'] == 'EXPIRED':
+        raise HTTPException(410, 'Giao dịch đã hết hạn')
+    # Recovery never extends the first OTP window or the original fee reservation.
+    deadline = min(now()+timedelta(minutes=5), tx['expires_at'],
+                   tx['otp_expires_at'] or tx['expires_at'])
+    with db() as conn, conn.cursor() as cur:
+        cur.execute('SELECT pg_advisory_xact_lock(604070)')
+        cur.execute('UPDATE otps SET code_fingerprint=NULL WHERE expires_at<=now() OR used')
+        for _ in range(100):
+            code = f'{secrets.randbelow(1_000_000):06d}'
+            fingerprint = hmac.new(OTP_SECRET.encode(), f'active:{code}'.encode(), hashlib.sha256).hexdigest()
+            cur.execute('SELECT 1 FROM otps WHERE code_fingerprint=%s', (fingerprint,))
+            if not cur.fetchone():
+                break
+        else:
+            raise HTTPException(503, 'Chưa cấp được OTP, hãy thử lại')
+        cur.execute("""INSERT INTO otps(transaction_id,code_hmac,code_fingerprint,expires_at)
+          VALUES(%s,%s,%s,%s) ON CONFLICT(transaction_id) DO UPDATE SET
+          code_hmac=EXCLUDED.code_hmac,code_fingerprint=EXCLUDED.code_fingerprint,
+          expires_at=EXCLUDED.expires_at,used=FALSE""",
+                    (str(tx['id']), otp_hash(tx['id'], code), fingerprint, deadline))
+        cur.execute("""UPDATE transactions SET status='OTP_SENT',otp_expires_at=%s,
+          terms_accepted_at=COALESCE(terms_accepted_at,now()),otp_sent_at=NULL,
+          retry_after=now()+interval '5 seconds',updated_at=now() WHERE id=%s""", (deadline, str(tx['id'])))
+    try:
+        send_email(payer['email'], 'Ma OTP xac thuc hoc phi iBanking',
+                   f"Mã OTP cho giao dịch {tx['id']}: {code}\n"
+                   f"Sinh viên: {tx['student_name']} ({tx['student_code']})\n"
+                   f"Số tiền: {int(tx['amount']):,} VND\n"
+                   f"Chỉ dùng mã trong email mới nhất. Hết hạn lúc {deadline.isoformat()} (UTC).\n",
+                   f"otp-{tx['id']}-{uuid4().hex}")
+    except (OSError, smtplib.SMTPException):
+        # Leave OTP_SENT + null delivery acknowledgement durable for worker retry.
+        raise HTTPException(503, 'Chưa xác nhận gửi được OTP; hệ thống đang thử gửi lại. Hãy dùng email mới nhất.')
+    with db() as conn, conn.cursor() as cur:
+        cur.execute('UPDATE transactions SET otp_sent_at=now(),retry_after=now(),updated_at=now() WHERE id=%s', (str(tx['id']),))
+    return otp_result(load_tx(tx['id']))
+
+
+@app.post('/api/v1/payments/{transaction_id}/confirm', response_model=OTPView,
+          responses=error_responses(401, 403, 404, 409, 410, 422))
 def confirm_payment(transaction_id: UUID, body: ConfirmBody, current=Depends(require_user)):
     if not body.acceptTerms:
         raise HTTPException(422, 'Cần đồng ý điều khoản trước khi xác nhận')
     with transaction_lock(transaction_id):
-        tx = expire(load_tx(transaction_id, current['sub']))
-        if tx['status'] == 'EXPIRED':
-            raise HTTPException(410, 'Giao dịch hoặc OTP đã hết hạn')
-        if tx['status'] == 'OTP_SENT':
-            return otp_result(tx)
-        if tx['status'] != 'PENDING_CONFIRM':
-            raise HTTPException(409, f'Không thể xác nhận giao dịch {tx["status"]}')
-        fee = upstream('GET', TUITION_URL, f"/internal/tuitions/{tx['tuition_fee_id']}")
-        if fee['reservedBy'] != str(transaction_id) or fee['status'] != 'PENDING_PAYMENT':
-            set_status(transaction_id, 'EXPIRED', 'Không còn giữ chỗ khoản học phí')
-            cleanup(load_tx(transaction_id))
-            raise HTTPException(410, 'Giao dịch không còn giữ chỗ')
-        payer = upstream('GET', USER_URL, f"/internal/users/{tx['payer_id']}/account")
-        if payer['balance'] < int(tx['amount']):
-            set_status(transaction_id, 'FAILED', 'Số dư không đủ tại thời điểm xác nhận')
-            cleanup(load_tx(transaction_id))
-            raise HTTPException(422, 'Số dư không đủ')
-        tx = expire(load_tx(transaction_id))
-        if tx['status'] == 'EXPIRED':
-            raise HTTPException(410, 'Giao dịch đã hết hạn')
-        deadline = min(now()+timedelta(minutes=5), tx['expires_at'])
-        with db() as conn, conn.cursor() as cur:
-            cur.execute('SELECT pg_advisory_xact_lock(604070)')
-            cur.execute('UPDATE otps SET code_fingerprint=NULL WHERE expires_at<=now() OR used')
-            for _ in range(100):
-                code = f'{secrets.randbelow(1_000_000):06d}'
-                fingerprint = hmac.new(OTP_SECRET.encode(), f'active:{code}'.encode(), hashlib.sha256).hexdigest()
-                cur.execute('SELECT 1 FROM otps WHERE code_fingerprint=%s', (fingerprint,))
-                if not cur.fetchone():
-                    break
-            else:
-                raise HTTPException(503, 'Chưa cấp được OTP, hãy thử lại')
-            cur.execute('INSERT INTO otps(transaction_id,code_hmac,code_fingerprint,expires_at) VALUES(%s,%s,%s,%s)',
-                        (str(transaction_id), otp_hash(transaction_id, code), fingerprint, deadline))
-            cur.execute("""UPDATE transactions SET status='OTP_SENT',otp_expires_at=%s,
-              terms_accepted_at=now(),updated_at=now() WHERE id=%s""", (deadline, str(transaction_id)))
-        try:
-            send_email(payer['email'], 'Ma OTP xac thuc hoc phi iBanking',
-                       f'Mã OTP cho giao dịch {transaction_id}: {code}\nHết hạn lúc {deadline.isoformat()} (UTC).\n',
-                       f'otp-{transaction_id}')
-        except (OSError, smtplib.SMTPException):
-            # Revoke on an uncertain SMTP acknowledgement too; the next attempt issues a fresh code.
-            with db() as conn, conn.cursor() as cur:
-                cur.execute('DELETE FROM otps WHERE transaction_id=%s', (str(transaction_id),))
-                cur.execute("UPDATE transactions SET status='PENDING_CONFIRM',otp_expires_at=NULL WHERE id=%s", (str(transaction_id),))
-            raise HTTPException(503, 'Chưa xác nhận gửi được OTP; vui lòng thử gửi lại')
-        return otp_result(load_tx(transaction_id))
+        return deliver_otp(expire(load_tx(transaction_id, current['sub'])))
 
 
-@app.post('/api/v1/payments/{transaction_id}/verify-otp', response_model=PaymentView)
+@app.post('/api/v1/payments/{transaction_id}/verify-otp', response_model=PaymentView,
+          responses=error_responses(401, 403, 404, 409, 410, 422, 429))
 def verify_otp(transaction_id: UUID, body: OTPBody, current=Depends(require_user)):
     with transaction_lock(transaction_id):
         tx = expire(load_tx(transaction_id, current['sub']))
@@ -457,6 +520,8 @@ def verify_otp(transaction_id: UUID, body: OTPBody, current=Depends(require_user
             return public_tx(tx)
         if tx['status'] != 'OTP_SENT':
             raise HTTPException(409, f'Không thể xác thực giao dịch {tx["status"]}')
+        if tx['otp_sent_at'] is None:
+            raise HTTPException(503, 'OTP đang được gửi lại; vui lòng chờ email mới nhất')
         error = None
         with db() as conn, conn.cursor() as cur:
             cur.execute('SELECT * FROM otps WHERE transaction_id=%s FOR UPDATE', (str(transaction_id),))
@@ -465,7 +530,7 @@ def verify_otp(transaction_id: UUID, body: OTPBody, current=Depends(require_user
                 error = (410, 'OTP đã hết hạn hoặc đã sử dụng')
             elif not hmac.compare_digest(otp['code_hmac'], otp_hash(transaction_id, body.otp)):
                 cur.execute('UPDATE otps SET attempts_count=attempts_count+1 WHERE id=%s', (str(otp['id']),))
-                error = (429, 'OTP sai 5 lần; giao dịch bị hủy') if otp['attempts_count']+1 >= 5 else (422, 'OTP không chính xác')
+                error = (429, 'OTP sai 5 lần; giao dịch đã kết thúc') if otp['attempts_count']+1 >= 5 else (422, 'OTP không chính xác')
             else:
                 cur.execute('UPDATE otps SET used=TRUE,code_fingerprint=NULL WHERE id=%s', (str(otp['id']),))
                 cur.execute("UPDATE transactions SET status='PROCESSING',processing_started_at=now(),updated_at=now() WHERE id=%s", (str(transaction_id),))
@@ -490,24 +555,14 @@ def verify_otp(transaction_id: UUID, body: OTPBody, current=Depends(require_user
         return public_tx(tx)
 
 
-@app.post('/api/v1/payments/{transaction_id}/cancel', response_model=PaymentView)
-def cancel(transaction_id: UUID, current=Depends(require_user)):
-    with transaction_lock(transaction_id):
-        tx = expire(load_tx(transaction_id, current['sub']))
-        if tx['status'] not in {'INIT', 'PENDING_CONFIRM', 'OTP_SENT', 'CANCELLED'}:
-            raise HTTPException(409, 'Không thể hủy giao dịch đã xử lý hoặc hết hạn')
-        set_status(transaction_id, 'CANCELLED', 'Người dùng hủy giao dịch')
-        cleanup(load_tx(transaction_id))
-        return public_tx(load_tx(transaction_id))
-
-
-@app.get('/api/v1/payments/{transaction_id}', response_model=PaymentView)
+@app.get('/api/v1/payments/{transaction_id}', response_model=PaymentView,
+         responses=error_responses(401, 403, 404, 422))
 def get_payment(transaction_id: UUID, current=Depends(require_user)):
     with transaction_lock(transaction_id):
         return public_tx(expire(load_tx(transaction_id, current['sub'])))
 
 
-@app.get('/api/v1/users/me/transactions', response_model=HistoryView)
+@app.get('/api/v1/users/me/transactions', response_model=HistoryView, responses=error_responses(401, 422))
 def transaction_history(page: int = Query(1, ge=1), size: int = Query(10, ge=1, le=50), current=Depends(require_user)):
     with db() as conn, conn.cursor() as cur:
         cur.execute('SELECT COUNT(*) AS total FROM transactions WHERE payer_id=%s', (current['sub'],))

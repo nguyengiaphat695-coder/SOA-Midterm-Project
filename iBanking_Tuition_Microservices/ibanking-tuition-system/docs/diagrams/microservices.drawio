@@ -1,0 +1,132 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" compressed="false">
+  <diagram id="Microservices" name="Microservices">
+    <mxGraphModel dx="0" dy="0" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1760" pageHeight="1230" math="0" shadow="0" background="#ffffff">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="&lt;div&gt;MICROSERVICES ARCHITECTURE — iBANKING TUITION PAYMENT&lt;/div&gt;" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=27;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="15" width="1680" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="browser" value="&lt;div&gt;Web browser — HTML / CSS / JavaScript&lt;br&gt;http://localhost:8080 (mặc định)&lt;/div&gt;" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;rounded=1;arcSize=12;fillColor=#EFF6FF;strokeColor=#6478C8;" vertex="1" parent="1">
+          <mxGeometry x="650" y="95" width="440" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="network" value="&lt;div&gt;Docker network: backend (bridge)&lt;/div&gt;" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;swimlane;startSize=42;horizontal=1;container=1;collapsible=0;rounded=0;fillColor=#FFFFFF;swimlaneFillColor=#FFFFFF;strokeColor=#94A3B8;fontSize=20;fontStyle=1;align=left;spacingLeft=20;" vertex="1" parent="1">
+          <mxGeometry x="40" y="230" width="1680" height="930" as="geometry" />
+        </mxCell>
+        <mxCell id="gateway" value="&lt;div&gt;Nginx API Gateway&lt;br&gt;Host 127.0.0.1:8080 → container :80&lt;br&gt;Frontend / API / Swagger / OpenAPI&lt;/div&gt;" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;rounded=1;fillColor=#DBEAFE;strokeColor=#6478C8;" vertex="1" parent="network">
+          <mxGeometry x="610" y="60" width="440" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="user" value="&lt;div&gt;User &amp;amp; Account Service :3001&lt;br&gt;Đăng nhập, JWT, hồ sơ, số dư&lt;br&gt;Debit ledger và trừ tiền&lt;/div&gt;" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;rounded=1;fillColor=#EAF7ED;strokeColor=#5E9D72;" vertex="1" parent="network">
+          <mxGeometry x="60" y="320" width="340" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="payment" value="&lt;div&gt;Payment Service :3003&lt;br&gt;Điều phối thanh toán, OTP, lịch sử&lt;br&gt;Worker phục hồi và email&lt;/div&gt;" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;rounded=1;fillColor=#EAF7ED;strokeColor=#5E9D72;" vertex="1" parent="network">
+          <mxGeometry x="630" y="320" width="360" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="tuition" value="&lt;div&gt;Tuition Service :3002&lt;br&gt;Sinh viên và khoản học phí&lt;br&gt;Giữ chỗ, PROCESSING, PAID&lt;/div&gt;" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;rounded=1;fillColor=#EAF7ED;strokeColor=#5E9D72;" vertex="1" parent="network">
+          <mxGeometry x="1200" y="320" width="340" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="mailpit" value="&lt;div&gt;Mailpit — Email demo local&lt;br&gt;SMTP :1025&lt;br&gt;Web UI / API / WebSocket :8025&lt;/div&gt;" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;rounded=1;fillColor=#FFF2CC;strokeColor=#A67C00;" vertex="1" parent="network">
+          <mxGeometry x="1230" y="70" width="350" height="115" as="geometry" />
+        </mxCell>
+        <mxCell id="postgres" value="&lt;div&gt;Một PostgreSQL 15 instance — ba database và ba role riêng&lt;/div&gt;" style="rounded=1;arcSize=4;container=1;collapsible=0;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#A894CE;strokeWidth=1.5;fontFamily=Arial;fontSize=19;fontStyle=1;fontColor=#172B4D;verticalAlign=bottom;spacingBottom=12;" vertex="1" parent="network">
+          <mxGeometry x="40" y="580" width="1580" height="245" as="geometry" />
+        </mxCell>
+        <mxCell id="userdb" value="&lt;div&gt;user_db&lt;br&gt;users, accounts, account_debits&lt;br&gt;role: user_service&lt;/div&gt;" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;shape=cylinder;fillColor=#F5F2FF;strokeColor=#8873B0;fontSize=16;verticalAlign=bottom;spacingBottom=8;" vertex="1" parent="postgres">
+          <mxGeometry x="50" y="80" width="340" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="paymentdb" value="&lt;div&gt;payment_db&lt;br&gt;transactions, otps&lt;br&gt;role: payment_service&lt;/div&gt;" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;shape=cylinder;fillColor=#F5F2FF;strokeColor=#8873B0;fontSize=16;verticalAlign=bottom;spacingBottom=8;" vertex="1" parent="postgres">
+          <mxGeometry x="620" y="80" width="360" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="tuitiondb" value="&lt;div&gt;tuition_db&lt;br&gt;students, tuition_fees&lt;br&gt;role: tuition_service&lt;/div&gt;" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;shape=cylinder;fillColor=#F5F2FF;strokeColor=#8873B0;fontSize=16;verticalAlign=bottom;spacingBottom=8;" vertex="1" parent="postgres">
+          <mxGeometry x="1190" y="80" width="340" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="browser_gateway" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#475569;strokeWidth=1.5;fontFamily=Arial;fontSize=14;fontColor=#172B4D;labelBackgroundColor=#FFFFFF;labelBorderColor=none;jettySize=10;jumpStyle=arc;jumpSize=8;startArrow=none;endArrow=block;endFill=0;dashed=0;exitX=0.5;exitY=1;exitPerimeter=1;entryX=0.5;entryY=0;entryPerimeter=1;" edge="1" parent="1" source="browser" target="gateway">
+          <mxGeometry x="0" y="18" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="gateway_user" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#475569;strokeWidth=1.5;fontFamily=Arial;fontSize=14;fontColor=#172B4D;labelBackgroundColor=#FFFFFF;labelBorderColor=none;jettySize=10;jumpStyle=arc;jumpSize=8;startArrow=none;endArrow=block;endFill=0;dashed=0;exitX=0.15;exitY=1;exitPerimeter=1;entryX=0.5;entryY=0;entryPerimeter=1;" edge="1" parent="1" source="gateway" target="user">
+          <mxGeometry x="0.1" y="-20" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="530" y="470" />
+              <mxPoint x="270" y="470" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="gateway_payment" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#475569;strokeWidth=1.5;fontFamily=Arial;fontSize=14;fontColor=#172B4D;labelBackgroundColor=#FFFFFF;labelBorderColor=none;jettySize=10;jumpStyle=arc;jumpSize=8;startArrow=none;endArrow=block;endFill=0;dashed=0;exitX=0.5;exitY=1;exitPerimeter=1;entryX=0.5;entryY=0;entryPerimeter=1;" edge="1" parent="1" source="gateway" target="payment">
+          <mxGeometry x="0" y="135" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="gateway_tuition" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#475569;strokeWidth=1.5;fontFamily=Arial;fontSize=14;fontColor=#172B4D;labelBackgroundColor=#FFFFFF;labelBorderColor=none;jettySize=10;jumpStyle=arc;jumpSize=8;startArrow=none;endArrow=block;endFill=0;dashed=0;exitX=0.85;exitY=1;exitPerimeter=1;entryX=0.5;entryY=0;entryPerimeter=1;" edge="1" parent="1" source="gateway" target="tuition">
+          <mxGeometry x="0.1" y="-18" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1170" y="470" />
+              <mxPoint x="1410" y="470" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="payment_user" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#475569;strokeWidth=1.5;fontFamily=Arial;fontSize=14;fontColor=#172B4D;labelBackgroundColor=#FFFFFF;labelBorderColor=none;jettySize=10;jumpStyle=arc;jumpSize=8;startArrow=none;endArrow=block;endFill=0;dashed=0;exitX=0;exitY=0.5;exitPerimeter=1;entryX=1;entryY=0.5;entryPerimeter=1;" edge="1" parent="1" source="payment" target="user">
+          <mxGeometry x="0" y="-28" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="payment_tuition" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#475569;strokeWidth=1.5;fontFamily=Arial;fontSize=14;fontColor=#172B4D;labelBackgroundColor=#FFFFFF;labelBorderColor=none;jettySize=10;jumpStyle=arc;jumpSize=8;startArrow=none;endArrow=block;endFill=0;dashed=0;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;" edge="1" parent="1" source="payment" target="tuition">
+          <mxGeometry x="0" y="-28" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="user_db" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#475569;strokeWidth=1.5;fontFamily=Arial;fontSize=14;fontColor=#172B4D;labelBackgroundColor=#FFFFFF;labelBorderColor=none;jettySize=10;jumpStyle=arc;jumpSize=8;startArrow=none;endArrow=block;endFill=0;dashed=0;exitX=0.5;exitY=1;exitPerimeter=1;entryX=0.5;entryY=0;entryPerimeter=1;" edge="1" parent="1" source="user" target="userdb">
+          <mxGeometry x="0" y="75" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="payment_db" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#475569;strokeWidth=1.5;fontFamily=Arial;fontSize=14;fontColor=#172B4D;labelBackgroundColor=#FFFFFF;labelBorderColor=none;jettySize=10;jumpStyle=arc;jumpSize=8;startArrow=none;endArrow=block;endFill=0;dashed=0;exitX=0.5;exitY=1;exitPerimeter=1;entryX=0.5;entryY=0;entryPerimeter=1;" edge="1" parent="1" source="payment" target="paymentdb">
+          <mxGeometry x="0" y="75" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="tuition_db" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#475569;strokeWidth=1.5;fontFamily=Arial;fontSize=14;fontColor=#172B4D;labelBackgroundColor=#FFFFFF;labelBorderColor=none;jettySize=10;jumpStyle=arc;jumpSize=8;startArrow=none;endArrow=block;endFill=0;dashed=0;exitX=0.5;exitY=1;exitPerimeter=1;entryX=0.5;entryY=0;entryPerimeter=1;" edge="1" parent="1" source="tuition" target="tuitiondb">
+          <mxGeometry x="0" y="75" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="gateway_mail" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#475569;strokeWidth=1.5;fontFamily=Arial;fontSize=14;fontColor=#172B4D;labelBackgroundColor=#FFFFFF;labelBorderColor=none;jettySize=10;jumpStyle=arc;jumpSize=8;startArrow=none;endArrow=block;endFill=0;dashed=1;exitX=1;exitY=0.3;exitPerimeter=1;entryX=0;entryY=0.35;entryPerimeter=1;" edge="1" parent="1" source="gateway" target="mailpit">
+          <mxGeometry x="0" y="-30" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="payment_mail" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#475569;strokeWidth=1.5;fontFamily=Arial;fontSize=14;fontColor=#172B4D;labelBackgroundColor=#FFFFFF;labelBorderColor=none;jettySize=10;jumpStyle=arc;jumpSize=8;startArrow=none;endArrow=block;endFill=0;dashed=0;exitX=1;exitY=0.8;exitPerimeter=1;entryX=0.5;entryY=1;entryPerimeter=1;" edge="1" parent="1" source="payment" target="mailpit">
+          <mxGeometry x="0.45" y="-24" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1120" y="612" />
+              <mxPoint x="1120" y="440" />
+              <mxPoint x="1445" y="440" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="browser_label" value="&lt;div&gt;HTTP; Bearer JWT sau đăng nhập&lt;/div&gt;" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=14;fontStyle=0;fillColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="900" y="203" width="350" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="user_api" value="&lt;div&gt;/api/v1/auth/*&lt;br&gt;/api/v1/users/me&lt;/div&gt;" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=14;fontStyle=0;fillColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="320" y="417" width="250" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="payment_api" value="&lt;div&gt;/api/v1/payments*&lt;br&gt;/api/v1/users/me/transactions&lt;/div&gt;" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=14;fontStyle=0;fillColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="865" y="465" width="330" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="tuition_api" value="&lt;div&gt;/api/v1/tuitions/*&lt;/div&gt;" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=14;fontStyle=0;fillColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="1250" y="480" width="280" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="user_internal" value="&lt;div&gt;REST + X-Service-Token&lt;br&gt;account / debit / debit lookup&lt;/div&gt;" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=14;fontStyle=0;fillColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="445" y="559" width="220" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="tuition_internal" value="&lt;div&gt;REST + X-Service-Token&lt;br&gt;reserve / start /&lt;br&gt;mark-paid / release&lt;/div&gt;" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=13;fontStyle=0;fillColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="1040" y="625" width="195" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="user_sql" value="&lt;div&gt;SQL / local transaction&lt;/div&gt;" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=14;fontStyle=0;fillColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="110" y="711" width="340" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="payment_sql" value="&lt;div&gt;SQL / OTP / trạng thái&lt;/div&gt;" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=14;fontStyle=0;fillColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="680" y="711" width="350" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="tuition_sql" value="&lt;div&gt;SQL / local transaction&lt;/div&gt;" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=14;fontStyle=0;fillColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="1240" y="711" width="340" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="mail_http" value="&lt;div&gt;/mail/ (xem hộp thư)&lt;br&gt;HTTP / WebSocket&lt;br&gt;:8025&lt;/div&gt;" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=14;fontStyle=0;fillColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="1095" y="305" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="mail_smtp" value="&lt;div&gt;Gửi OTP và biên nhận — SMTP :1025&lt;/div&gt;" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=14;fontStyle=0;fillColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="1130" y="442" width="480" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="notes" value="&lt;div&gt;JWT được kiểm tra tại từng service; API nội bộ dùng X-Service-Token.&lt;br&gt;Mỗi service chỉ kết nối database của mình; giao tiếp xuyên service bằng REST.&lt;br&gt;Payment điều phối Saga với local transactions; không có một SQL transaction chung xuyên ba database.&lt;/div&gt;" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=17;fontColor=#172B4D;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=16;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="95" y="1080" width="1540" height="75" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

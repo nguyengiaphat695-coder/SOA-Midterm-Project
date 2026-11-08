@@ -4,23 +4,31 @@ import hmac
 import os
 from contextlib import contextmanager
 from decimal import Decimal
+from typing import Literal
 from uuid import UUID
 
 import jwt
 import psycopg2
 from psycopg2.extras import RealDictCursor
 from fastapi import Depends, FastAPI, Header, HTTPException
-from pydantic import BaseModel, Field
+from fastapi.responses import JSONResponse
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials, APIKeyHeader
+from pydantic import BaseModel, ConfigDict, Field
 
-app = FastAPI(title='iBanking User & Account Service', version='3.0.0',
+app = FastAPI(title='iBanking User & Account Service', version='4.0.0',
               docs_url='/docs/user', redoc_url='/redoc/user', openapi_url='/openapi/user.json')
-DB_URL = os.environ.get('DATABASE_URL', '')
+DB_URL = os.getenv('DATABASE_URL', '')
+if not DB_URL and os.getenv('DB_NAME'):
+    DB_URL = psycopg2.extensions.make_dsn(
+        host=os.getenv('DB_HOST', 'postgres-db'), port=os.getenv('DB_PORT', '5432'),
+        dbname=os.environ['DB_NAME'], user=os.environ['DB_USER'], password=os.environ['DB_PASSWORD'])
 JWT_SECRET = os.environ.get('JWT_SECRET', '')
 INTERNAL_TOKEN = os.environ.get('INTERNAL_API_TOKEN', '')
 
 @contextmanager
 def db():
-    conn = psycopg2.connect(DB_URL, cursor_factory=RealDictCursor)
+    conn = psycopg2.connect(DB_URL, cursor_factory=RealDictCursor, connect_timeout=5,
+                            options='-c statement_timeout=15000 -c lock_timeout=5000')
     try:
         yield conn
         conn.commit()
@@ -41,41 +49,125 @@ def secure_password_verify(password: str, encoded: str) -> bool:
     except (ValueError, TypeError):
         return False
 
-def require_user(authorization: str | None = Header(default=None)) -> dict:
-    if not authorization or not authorization.startswith('Bearer '):
+bearer = HTTPBearer(auto_error=False, scheme_name='BearerJWT')
+
+
+def require_user(credentials: HTTPAuthorizationCredentials | None = Depends(bearer)):
+    if credentials is None or credentials.scheme.lower() != 'bearer':
         raise HTTPException(401, 'Cần đăng nhập')
     try:
-        payload = jwt.decode(authorization[7:], JWT_SECRET, algorithms=['HS256'], options={'require':['exp','sub']})
-        UUID(payload['sub'])
-        return payload
+        claims = jwt.decode(credentials.credentials, JWT_SECRET, algorithms=['HS256'],
+                            options={'require': ['exp', 'sub']})
+        UUID(claims['sub'])
+        return claims
     except (jwt.InvalidTokenError, KeyError, ValueError, TypeError):
         raise HTTPException(401, 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn')
 
-def require_internal(x_service_token: str | None = Header(default=None)):
+service_key = APIKeyHeader(name='X-Service-Token', auto_error=False, scheme_name='ServiceToken')
+
+
+def require_internal(x_service_token: str | None = Depends(service_key)):
     if not INTERNAL_TOKEN or not x_service_token or not hmac.compare_digest(x_service_token, INTERNAL_TOKEN):
-        raise HTTPException(403, 'Chỉ các service được ủy quyền mới gọi được API này')
+        raise HTTPException(403, 'Chỉ service được ủy quyền mới có quyền gọi API nội bộ')
 
 class LoginBody(BaseModel):
-    username: str = Field(min_length=1, max_length=150)
+    model_config = ConfigDict(extra='forbid')
+    username: str = Field(min_length=1, max_length=50)
     password: str = Field(min_length=1, max_length=200)
 
 class DebitBody(BaseModel):
+    model_config = ConfigDict(extra='forbid')
     transaction_id: UUID
     payer_id: UUID
-    amount: int = Field(gt=0)
+    amount: int = Field(gt=0, le=999_999_999_999_999_999)
 
-@app.get('/health')
+
+class AccountView(BaseModel):
+    id: UUID
+    accountNumber: str
+
+
+class AccountBalanceView(AccountView):
+    balance: int
+
+
+class IdentityView(BaseModel):
+    id: UUID
+    username: str
+    fullName: str
+    email: str
+    phone: str
+
+
+class LoginUserView(IdentityView):
+    account: AccountBalanceView
+
+
+class LoginView(BaseModel):
+    accessToken: str
+    expiresIn: int
+    user: LoginUserView
+
+
+class ProfileView(IdentityView):
+    balance: int
+    account: AccountView
+
+
+class InternalAccountView(BaseModel):
+    payerId: UUID
+    fullName: str
+    email: str
+    accountId: UUID
+    balance: int
+
+
+class DebitView(BaseModel):
+    status: Literal['DEBITED', 'ALREADY_DEBITED']
+    newBalance: int
+
+
+class DebitLookupView(BaseModel):
+    debited: bool
+    amount: int | None
+
+
+class ErrorView(BaseModel):
+    detail: str | list[dict]
+
+
+def error_responses(*codes):
+    labels = {400: 'Yêu cầu không hợp lệ', 401: 'Cần đăng nhập', 403: 'Không có quyền',
+              404: 'Không tìm thấy', 409: 'Xung đột trạng thái', 410: 'Đã hết hạn',
+              422: 'Dữ liệu hoặc điều kiện nghiệp vụ không hợp lệ',
+              429: 'Đã vượt số lần nhập OTP', 503: 'Dịch vụ tạm gián đoạn'}
+    return {code: {'model': ErrorView, 'description': labels[code]} for code in codes}
+
+
+class HealthView(BaseModel):
+    status: Literal['ok']
+
+
+def database_unavailable(_request, _exc):
+    return JSONResponse(status_code=503, content={'detail': 'Cơ sở dữ liệu tạm gián đoạn; vui lòng thử lại'})
+
+
+app.add_exception_handler(psycopg2.DatabaseError, database_unavailable)
+app.router.responses.update(error_responses(503))
+
+
+@app.get('/health', response_model=HealthView)
 def health():
     with db() as conn:
         with conn.cursor() as cur:
-            cur.execute('SELECT 1')
+            cur.execute('SELECT id,balance FROM accounts LIMIT 1')
     return {'status':'ok'}
 
-@app.post('/api/v1/auth/login')
+@app.post('/api/v1/auth/login', response_model=LoginView, responses=error_responses(401, 409, 422))
 def login(body: LoginBody):
     with db() as conn:
         with conn.cursor() as cur:
-            cur.execute('SELECT * FROM users WHERE username=%s OR email=%s', (body.username, body.username))
+            cur.execute('SELECT * FROM users WHERE username=%s', (body.username,))
             user = cur.fetchone()
             if not user or not secure_password_verify(body.password, user['password_hash']):
                 raise HTTPException(401, 'Username hoặc mật khẩu không chính xác')
@@ -87,7 +179,7 @@ def login(body: LoginBody):
     token = jwt.encode({'sub':str(user['id']), 'exp':datetime.datetime.now(datetime.timezone.utc)+datetime.timedelta(hours=1)}, JWT_SECRET, algorithm='HS256')
     return {'accessToken':token, 'expiresIn':3600, 'user':{'id':str(user['id']), 'username':user['username'], 'fullName':user['full_name'], 'email':user['email'], 'phone':user['phone'], 'account':{'id':str(account['id']), 'accountNumber':account['account_number'], 'balance':int(account['balance'])}}}
 
-@app.get('/api/v1/users/me')
+@app.get('/api/v1/users/me', response_model=ProfileView, responses=error_responses(401, 404, 422))
 def get_profile(current=Depends(require_user)):
     with db() as conn:
         with conn.cursor() as cur:
@@ -99,7 +191,7 @@ def get_profile(current=Depends(require_user)):
                 raise HTTPException(404,'Không tìm thấy tài khoản')
     return {'id':str(r['id']), 'username':r['username'], 'fullName':r['full_name'], 'phone':r['phone'], 'email':r['email'], 'balance':int(r['balance']), 'account':{'id':str(r['account_id']), 'accountNumber':r['account_number']}}
 
-@app.get('/internal/users/{payer_id}/account', dependencies=[Depends(require_internal)])
+@app.get('/internal/users/{payer_id}/account', dependencies=[Depends(require_internal)], response_model=InternalAccountView, responses=error_responses(403, 404, 422))
 def internal_account(payer_id: UUID):
     with db() as conn:
         with conn.cursor() as cur:
@@ -110,7 +202,7 @@ def internal_account(payer_id: UUID):
                 raise HTTPException(404,'Không tồn tại tài khoản nguồn')
     return {'payerId':str(r['payer_id']), 'fullName':r['full_name'], 'email':r['email'], 'accountId':str(r['account_id']), 'balance':int(r['balance'])}
 
-@app.post('/internal/accounts/{account_id}/debit', dependencies=[Depends(require_internal)])
+@app.post('/internal/accounts/{account_id}/debit', dependencies=[Depends(require_internal)], response_model=DebitView, responses=error_responses(403, 404, 409, 422))
 def debit(account_id: UUID, body: DebitBody):
     """Concurrent transactions serialize on account row; same tx ID charged at most once."""
     with db() as conn:
@@ -139,7 +231,7 @@ def debit(account_id: UUID, body: DebitBody):
                 raise HTTPException(422, 'Số dư không đủ để thanh toán')
             return {'status':'DEBITED','newBalance':int(result['balance'])}
 
-@app.get('/internal/accounts/{account_id}/debits/{transaction_id}', dependencies=[Depends(require_internal)])
+@app.get('/internal/accounts/{account_id}/debits/{transaction_id}', dependencies=[Depends(require_internal)], response_model=DebitLookupView, responses=error_responses(403, 422))
 def lookup_debit(account_id: UUID, transaction_id: UUID):
     with db() as conn:
         with conn.cursor() as cur:

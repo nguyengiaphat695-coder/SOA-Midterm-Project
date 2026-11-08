@@ -1,60 +1,64 @@
-# Thiết kế kiến trúc, transaction và concurrency
+# Thiết kế Microservices và xử lý giao dịch
 
-## 1. Ranh giới dịch vụ
+## 1. Service và quyền sở hữu dữ liệu
 
-User/Account sở hữu users/accounts/account_debits; Tuition sở hữu students/tuition_fees; Payment sở hữu transactions/otps. Mỗi service có tiến trình, API và database riêng; chỉ truy cập database của mình. Gateway là điểm vào của web. SMTP phục vụ OTP và xác nhận.
+| Service | Database và role | Trách nhiệm |
+|---|---|---|
+| User and Account | user_db; user_service | Danh tính, JWT, profile, số dư và debit ledger |
+| Tuition | tuition_db; tuition_service | Sinh viên, học phí, giữ chỗ độc quyền và PAID |
+| Payment | payment_db; payment_service | Payment, OTP, điều phối, history, worker và email |
 
-Đây là cách áp dụng phân tách trách nhiệm và giao tiếp theo hợp đồng REST cho bài SOA/microservices. Ba database nằm trên cùng PostgreSQL server để chạy demo thuận tiện; không có transaction SQL chung bao phủ cả ba service.
+Mỗi service là một tiến trình/container FastAPI riêng, chỉ có credential database của mình. Role ứng dụng không phải superuser, không có quyền tạo DB/role và PUBLIC bị thu hồi quyền kết nối ba database. Nginx là điểm vào của web; Payment gọi API nội bộ bằng X-Service-Token, không ghi trực tiếp database của User/Tuition. PostgreSQL dùng một instance với ba database để thuận tiện demo; không có transaction SQL chung cho cả ba.
 
-## 2. Giao tiếp và lỗi
+Sơ đồ `diagrams/microservices.*` phân biệt sở hữu dữ liệu với hạ tầng chung. SMTP là hệ thống hỗ trợ gửi OTP/biên nhận; mặc định dùng Mailpit trong mạng Docker, có thể thay bằng nhà cung cấp SMTP qua cấu hình. JWT được kiểm tại từng service, không dựa vào việc đã đi qua gateway.
 
-HTTP nội bộ có X-Service-Token và timeout 5 giây. Gateway không định tuyến endpoint thay đổi tiền/học phí nội bộ. Các service không công bố cổng riêng ra máy host. Lỗi mạng và HTTP 5xx được coi là chưa rõ kết quả và sẽ thử lại. Những lỗi nghiệp vụ rõ ràng như thiếu số dư được kết thúc và cleanup. Không dùng Kafka, Kubernetes hay dịch vụ ngoài không cần thiết cho đề.
+## 2. Giao tiếp và xử lý lỗi
 
-## 3. Transaction cục bộ và hai tình huống bắt buộc
+HTTP nội bộ có timeout 5 giây. Lỗi mạng hoặc HTTP 5xx là kết quả chưa chắc chắn, trả 503 và giữ trạng thái bền để retry. Service dùng connect_timeout 5 giây, statement_timeout 15 giây và lock_timeout 5 giây. Lỗi database không lộ câu lệnh/credential ra API, trả 503.
 
-**Cùng tài khoản:** User Service SELECT FOR UPDATE tài khoản; kiểm tra sở hữu; chèn ledger theo transaction ID duy nhất; UPDATE có điều kiện balance >= amount. Chèn ledger và trừ tiền nằm trong cùng transaction SQL. Thiếu tiền làm rollback cả hai. Một lần gửi lại đã ghi nợ chỉ trả ALREADY_DEBITED khi account, payer và amount đều khớp. CHECK balance >= 0 là ràng buộc bổ sung.
+Các hàm endpoint là def đồng bộ; FastAPI xử lý trong thread pool. Tính đúng của tiền không dựa vào async/await hoặc khóa biến Python. Các công cụ quyết định là PostgreSQL transaction, khóa dòng, unique constraint, khóa advisory và ID không đổi khi thử lại.
 
-**Cùng học phí:** Tuition Service khóa dòng khoản học phí và chỉ cho một transaction giữ chỗ còn hiệu lực. start và mark-paid đòi đúng chủ giữ chỗ; PAID chỉ được ghi cho transaction đã PROCESSING và không mở lại sau thanh toán. Payment DB có unique index chỉ cho một SUCCESS mỗi tuition_fee_id.
+Gateway không chuyển tiếp /internal; service/DB không công bố cổng riêng ra host. Gateway tra DNS Docker để theo địa chỉ container sau recreate, giữ Authorization header và đường dẫn/query gốc. Cổng web và hộp thư chỉ bind localhost. Healthcheck sẵn sàng trước khi start phụ thuộc; restart policy cho phép container tự chạy lại sau crash, còn `down` chủ động dừng chúng.
 
-**Cùng một giao dịch:** PostgreSQL advisory transaction lock theo mã payment tuần tự hóa confirm/verify/cancel/recovery trên nhiều tiến trình. Các thay đổi vẫn commit bền bằng những transaction SQL ngắn; advisory lock chỉ điều phối. Tiến trình chết thì khóa tự được PostgreSQL giải phóng. Worker dùng try-lock để bỏ qua giao dịch đang có luồng khác xử lý. Kết quả terminal được bảo vệ trước cập nhật cũ.
+## 3. Ba lớp chống tranh chấp
 
-async/await giúp xử lý chờ I/O; tính đúng đắn của số dư ở đây do transaction, khóa và ràng buộc database. Không dựa vào biến Python hoặc khóa trong một tiến trình để chống chi vượt số dư.
+**Cùng tài khoản:** User khóa account bằng SELECT FOR UPDATE, kiểm payer/account, chèn ledger theo transaction_id PK rồi UPDATE balance có điều kiện đủ tiền. Hai thay đổi trong cùng SQL transaction; 422 thiếu tiền rollback cả ledger lẫn update. Replay chỉ trả ALREADY_DEBITED khi payer, account và amount khớp.
 
-## 4. Điều phối Saga và phục hồi
+**Cùng học phí:** Tuition khóa fee. Tối đa một payment giữ chỗ còn hạn; start/mark-paid kiểm đúng chủ. Fee PROCESSING không tự hết hạn vì có thể đã debit. Fee PAID không được release. Payment DB còn có partial unique index chỉ một SUCCESS/fee.
 
-Luồng: INIT → PENDING_CONFIRM → OTP_SENT → PROCESSING → SUCCESS. Các kết quả khác: FAILED, EXPIRED, CANCELLED; REVIEW dành cho vi phạm bất biến cần kiểm tra. completed_at được điền cho trạng thái kết thúc.
+**Cùng yêu cầu/payment:** Header Idempotency-Key bắt buộc, 8–100 ký tự; giữ cùng key khi mất phản hồi. Khóa advisory theo payer/key tuần tự hóa lần tra cứu/tạo ban đầu; unique(payer,key) bảo vệ tại DB. Khóa advisory theo payment ID tuần tự hóa confirm/verify/get/recovery giữa nhiều tiến trình. Worker dùng try-lock; khóa tự được thả khi transaction/connection kết thúc.
 
-1. INIT và hạn giữ chỗ được lưu trước khi gọi reserve. Mất phản hồi hoặc dừng tiến trình: worker tiếp tục reserve bằng cùng ID, hoặc đóng EXPIRED nếu quá hạn.
-2. Chấp nhận OTP và đổi PROCESSING cùng một SQL transaction trước khi gửi debit.
-3. start khóa học phí ở PROCESSING, không tự hết hạn; retry debit theo cùng ID, rồi mark-paid theo cùng ID.
-4. Chỉ sau cả hai API hoàn tất mới lưu SUCCESS. Nếu dừng sau debit hoặc sau PAID, worker thử lại các bước idempotent và hoàn tất.
-5. Khi FAILED/EXPIRED/CANCELLED, release_pending vẫn TRUE đến lúc API release xác nhận. Worker tiếp tục cleanup dù payment đã kết thúc. Trước khi mở học phí luôn tra ledger: có ghi nợ thì chuyển REVIEW, giữ học phí để kiểm tra.
-6. SUCCESS chưa gửi được email được worker thử lại. Lỗi email không thay đổi giao dịch tài chính đã hoàn tất.
+## 4. Luồng tài chính và phục hồi
 
-Worker quét định kỳ 3 giây, retry_after tránh vòng lặp liên tục; xử lý INIT, PROCESSING, giao dịch chờ đã quá hạn, cleanup tồn đọng và biên nhận chưa gửi. Trạng thái nằm trong PostgreSQL nên khởi động lại Payment Service vẫn phục hồi được.
+Luồng bình thường: INIT → PENDING_CONFIRM → OTP_SENT → PROCESSING → SUCCESS. Nhánh kết thúc: FAILED, EXPIRED; REVIEW dành cho mâu thuẫn cần kiểm tra.
 
-## 5. OTP, xác thực và dữ liệu đầu vào
+1. Lưu INIT và deadline trước reserve. Worker có thể tiếp tục bằng cùng ID nếu mất phản hồi.
+2. Lưu OTP dùng một lần và PROCESSING cùng một SQL transaction trước khi gọi debit.
+3. Chuyển fee sang PROCESSING trước debit; retry debit theo ID đó, rồi mark-paid theo cùng ID.
+4. Chỉ lưu SUCCESS sau cả debit và PAID được xác nhận. completed_at có giá trị cho kết quả cuối.
+5. FAILED/EXPIRED có release_pending bền. Cleanup kiểm debit ledger trước khi release. Có ledger thì chuyển REVIEW, giữ fee để tránh thu lại khoản đã ghi nợ.
+6. SUCCESS chưa gửi được biên nhận còn notification_sent_at null; worker thử gửi lại, không hoàn tiền vì lỗi email.
 
-JWT ký HS256, yêu cầu sub/exp, thời hạn phiên 1 giờ. Mật khẩu PBKDF2-HMAC-SHA256, salt riêng, 600.000 vòng; dữ liệu demo dùng 123456. Backend lấy payer từ JWT và amount từ Tuition, Pydantic cấm trường dư trong request payment/OTP/confirm.
+Đây là điều phối hoàn tất theo hướng tiếp tục, không phải distributed rollback ACID hay tự hoàn tiền. Lỗi thiếu tiền trước debit giải phóng giữ chỗ; sau debit thì tiếp tục idempotent hoặc giữ REVIEW để đối soát. Khi upstream hỏng lâu dài, PROCESSING chờ phục hồi và UI hiển thị đang xử lý.
 
-Mã ngẫu nhiên 6 chữ số được sinh bằng secrets; HMAC gắn transaction để xác minh; fingerprint HMAC toàn cục cùng unique constraint và advisory lock cấp mã ngăn trùng mã đang hiệu lực. Không trả mã qua API hoặc lưu plaintext trong database. Một giao dịch chỉ chấp nhận thành công một lần; gửi lại sau SUCCESS trả kết quả đã có, không thực hiện thanh toán lại.
+Worker quét mỗi 3 giây; retry_after giãn các lần lỗi. Trạng thái nằm trong DB nên một worker mới có thể tiếp tục sau khi container được khởi chạy lại. Gọi lại verify sau SUCCESS trả kết quả cũ; không chấp nhận OTP lần hai hoặc tạo thêm debit.
 
-Hạn OTP = min(thời điểm cấp + 5 phút, hạn giữ chỗ). API trả otpExpiresAt thực tế. Sai 5 lần thì FAILED. SMTP lỗi thu hồi mã đã phát và trả về PENDING_CONFIRM; người dùng thử gửi lại. Khi hủy/hết hạn, mã không còn sử dụng được.
+## 5. OTP và khoảng gián đoạn SMTP
 
-## 6. REVIEW và đối soát
+OTP 6 số sinh bằng secrets, xác minh bằng HMAC gắn payment ID. Fingerprint HMAC toàn cục có unique constraint và khóa advisory khi cấp mã để không trùng mã đang hiệu lực ở payment khác. DB không lưu plaintext; API không trả mã.
 
-REVIEW không phải thành công. Giao diện hiển thị cần đối soát và không tự cho thanh toán lại. Khi kiểm tra môi trường demo, truy vấn theo cùng transaction_id trong transactions, account_debits và reserved_by/paid_by_transaction_id của tuition_fees. Giữ nguyên dữ liệu để xác định bước đã commit; chỉ mở học phí khi chắc chắn chưa ghi nợ. Không tự hoàn tiền hoặc đổi PAID về UNPAID. Luồng quản trị ngân hàng thật không nằm trong đề.
+Hạn OTP = min(lần cấp + 5 phút, hạn giữ chỗ). Khi phục hồi gửi thư, còn lấy min với hạn OTP ban đầu để không kéo dài cửa sổ hiệu lực. Sai 5 lần kết thúc payment; attempts không được reset khi cấp lại sau gián đoạn.
 
-SMTP không cung cấp bảo đảm đúng một lần qua mọi sự cố: tiến trình có thể dừng sau khi thư được nhận nhưng trước khi lưu notification_sent_at. Message-ID biên nhận cố định nhận diện cùng giao dịch. Trường hợp gửi lặp email không gây ghi nợ hay thanh toán lặp.
+**otp_sent_at** là xác nhận bền cho lần gửi OTP. Mã/HMAC được commit với OTP_SENT và otp_sent_at null; sau SMTP thành công mới ghi timestamp. Nếu crash trước SMTP hoặc sau SMTP nhưng trước lưu xác nhận, worker thấy null và cấp một mã mới, thu hồi hiệu lực mã cũ bằng upsert cùng payment. Người nộp dùng email mới nhất. Verify bị chặn khi gửi chưa được xác nhận.
 
-## 7. Liên hệ tài liệu đã học
+Confirm sau khi đã gửi thành công là idempotent, không gửi thêm mã. Worker không tự tạo OTP khi người dùng chưa đồng ý điều khoản; chỉ phục hồi OTP_SENT đã có dấu terms_accepted_at. Không có một nút gửi lại hoặc chức năng ngoài đề cần người dùng quản lý.
 
-| Nội dung được cung cấp | Áp dụng |
-|---|---|
-| Python Type Hint, Pydantic | Model request/response, kiểm tra UUID, OTP, số tiền và dữ liệu bắt buộc |
-| Concurrency async/await | Phân biệt xử lý đồng thời I/O với bảo vệ dữ liệu dùng chung; lifespan quản lý worker |
-| FastAPI, path/query/body/header | Các endpoint REST, phân trang, JWT/header nội bộ, JSON request, OpenAPI/Swagger |
-| Data types UUID/datetime, nested/list models | ID giao dịch, thời hạn UTC, danh sách kết quả có kiểu |
-| Tên chương thiết kế/giao tiếp/quản lý dữ liệu/bảo mật/tích hợp/triển khai | Phân tách service, REST nội bộ, PostgreSQL, OTP/email và Docker Compose |
+SMTP không thể bảo đảm gửi đúng một lần qua mọi crash. Receipt dùng Message-ID cố định; OTP dùng Message-ID riêng cho từng lần cấp. Có thể có hai email qua gián đoạn, nhưng chỉ một mã hiện hành và chỉ một debit được phép có hiệu lực. Message-ID không được dùng để khẳng định SMTP exactly-once.
 
-Row lock, idempotency, advisory lock và Saga retry là kỹ thuật bổ sung cần thiết cho yêu cầu tài chính/đồng thời của đề; đã được người dùng đồng ý bổ sung. Không khẳng định các nội dung chi tiết này đều có trong slide chưa được cung cấp.
+## 6. Đối soát và giới hạn mô phỏng
+
+Theo cùng transaction_id, đọc payment.status/account_id/tuition_fee_id/amount; account_debits; fee.reserved_by/paid_by. SUCCESS phải có ledger đúng payer/account/amount và PAID cùng ID; số dư cuối = ban đầu trừ ledger hợp lệ. FAILED/EXPIRED không được có ledger.
+
+REVIEW không phải thành công. Không tự mở lại fee, sửa tiền hoặc tạo yêu cầu khác để che trạng thái này; giữ dữ liệu và kiểm bước đã commit. Vận hành ngân hàng thật còn cần quản trị, giám sát, TLS, secrets riêng, đối soát và backup; đó không phải nghiệp vụ bổ sung trong bài giữa kỳ.
+
+Nguồn kỹ thuật: PostgreSQL 15 Explicit Locking và Transaction Isolation; FastAPI Security/Response Models; tài liệu proxy và runtime options của Mailpit. Phạm vi kiểm thử và cách ghi nhận minh chứng được mô tả trong TESTING.md. Chỉ ghi PASS khi bộ kiểm thử thực sự chạy và đạt; không suy ra kết quả từ sự hiện diện của cơ chế.
