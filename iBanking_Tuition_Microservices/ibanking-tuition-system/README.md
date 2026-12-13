@@ -113,7 +113,7 @@ docker compose logs --tail 100 user-service tuition-service payment-service gate
 
 | Nội dung | Vị trí |
 |---|---|
-| Phân tích nghiệp vụ, UC01–UC08 | [docs/ANALYSIS.md](docs/ANALYSIS.md) |
+| Phân tích nghiệp vụ, UC01–UC06 | [docs/ANALYSIS.md](docs/ANALYSIS.md) |
 | Kiến trúc, data ownership, transaction/concurrency | [docs/DESIGN_DECISIONS.md](docs/DESIGN_DECISIONS.md) |
 | REST API: URI, method, request, response, status | [docs/REST_API_Design.md](docs/REST_API_Design.md); Swagger khi chạy |
 | Kiểm thử và minh chứng | [docs/TESTING.md](docs/TESTING.md) |
